@@ -1,25 +1,25 @@
 <template>
   <div class="homepage">
     <div class="announcement">
-      <div class="wrap">
-        <b>{{ copy.announcement.badge }}</b>
+      <div class="wrap announcement-inner">
+        <span class="pill">{{ copy.announcement.badge }}</span>
         <span>{{ copy.announcement.text }}</span>
         <a href="#participate">{{ copy.announcement.link }}</a>
       </div>
     </div>
 
-    <nav class="nav" :class="{ open: isMenuOpen }" id="nav">
-      <div class="wrap navin">
-        <a class="logo" href="#top">
-          <span class="logo-mark">S</span>
-          <span><em>SAT20</em> / SatoshiNet</span>
+    <nav class="nav" :class="{ open: isMenuOpen }">
+      <div class="wrap nav-inner">
+        <a class="brand" href="#top" @click="closeMenu">
+          <span class="brand-mark">S</span>
+          <span><strong>SAT20</strong><small>SatoshiNet</small></span>
         </a>
 
-        <div class="links" id="navLinks">
+        <div class="nav-links">
           <a v-for="item in copy.nav" :key="item.href" :href="item.href" @click="closeMenu">{{ item.label }}</a>
         </div>
 
-        <div class="tools">
+        <div class="nav-actions">
           <button
             v-for="lang in languages"
             :key="lang.key"
@@ -29,216 +29,176 @@
           >
             {{ lang.label }}
           </button>
-          <a class="btn small docs-btn" :href="copy.docsUrl" target="_blank" rel="noreferrer">Docs</a>
-          <a class="btn small primary" href="#join">{{ copy.navCta }}</a>
-          <button class="menu-btn" aria-label="Open navigation" @click="isMenuOpen = !isMenuOpen">☰</button>
+          <a class="btn small ghost" :href="copy.docsUrl" target="_blank" rel="noreferrer">Docs</a>
+          <a class="btn small primary" href="#participate">{{ copy.navCta }}</a>
+          <button class="menu-btn" type="button" aria-label="Open navigation" @click="isMenuOpen = !isMenuOpen">☰</button>
         </div>
       </div>
     </nav>
 
-    <header class="hero" id="top">
-      <div class="wrap hero-grid">
-        <div>
+    <header id="top" class="hero">
+      <div class="wrap hero-grid reveal">
+        <div class="hero-copy">
           <div class="eyebrow">{{ copy.hero.eyebrow }}</div>
           <h1>
             {{ copy.hero.titlePrefix }}
-            <span class="accent">{{ copy.hero.titleAccent }}</span>
+            <span>{{ copy.hero.titleAccent }}</span>
             {{ copy.hero.titleSuffix }}
           </h1>
           <p class="lead">{{ copy.hero.lead }}</p>
           <div class="actions">
-            <a class="btn primary" href="#join">{{ copy.hero.actions.join }}</a>
-            <a class="btn" href="#stack">{{ copy.hero.actions.build }}</a>
-            <a class="btn cyan" href="#gas">{{ copy.hero.actions.runNode }}</a>
-            <a class="btn" href="https://sat20.org/pwa/?install=1" target="_blank" rel="noreferrer">{{ copy.hero.actions.wallet }}</a>
+            <a class="btn primary" href="#participate">{{ copy.hero.actions.join }}</a>
+            <a class="btn" href="#stack">{{ copy.hero.actions.stack }}</a>
+            <a class="btn cyan" :href="copy.docsUrl" target="_blank" rel="noreferrer">{{ copy.hero.actions.docs }}</a>
           </div>
           <div class="chips">
-            <span v-for="chip in copy.hero.chips" :key="chip" class="chip">{{ chip }}</span>
+            <span v-for="chip in copy.hero.chips" :key="chip">{{ chip }}</span>
           </div>
         </div>
 
-        <div class="stack-panel" aria-label="SatoshiNet architecture">
+        <div class="network-card" aria-label="SAT20 stack">
           <div class="panel-head">
             <span>{{ copy.hero.panelTitle }}</span>
-            <span class="live-dot">{{ copy.hero.panelStatus }}</span>
+            <b>{{ copy.hero.panelStatus }}</b>
           </div>
-          <div class="flow-stack">
-            <template v-for="(node, index) in copy.hero.flow" :key="node.title">
-              <div class="flow-node" :class="node.theme">
-                <div>
-                  <strong>{{ node.title }}</strong><br>
-                  <span>{{ node.desc }}</span>
-                </div>
-                <span>{{ node.tag }}</span>
+          <div class="stack-flow">
+            <div v-for="layer in copy.hero.layers" :key="layer.title" class="flow-layer" :class="layer.theme">
+              <div>
+                <strong>{{ layer.title }}</strong>
+                <p>{{ layer.desc }}</p>
               </div>
-              <div v-if="index < copy.hero.flow.length - 1" class="connector"></div>
-            </template>
+              <span>{{ layer.tag }}</span>
+            </div>
           </div>
-          <div class="app-grid">
-            <div v-for="app in copy.hero.apps" :key="app" class="app-pill">{{ app }}</div>
+          <div class="service-grid">
+            <span v-for="service in copy.hero.services" :key="service">{{ service }}</span>
           </div>
-          <div class="panel-note">{{ copy.hero.panelNote }}</div>
+          <p class="panel-note">{{ copy.hero.panelNote }}</p>
         </div>
       </div>
     </header>
 
-    <section class="section" id="network">
+    <section id="vision" class="section">
+      <div class="wrap two-col reveal">
+        <div>
+          <div class="kicker">{{ copy.vision.kicker }}</div>
+          <h2>{{ copy.vision.title }}</h2>
+        </div>
+        <div>
+          <p class="lead">{{ copy.vision.lead }}</p>
+          <div class="quote">{{ copy.vision.quote }}</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="principles" class="section alt">
       <div class="wrap reveal">
-        <div class="kicker">{{ copy.network.kicker }}</div>
-        <h2>{{ copy.network.title }}</h2>
-        <p class="lead">{{ copy.network.lead }}</p>
-        <div class="grid4">
-          <div v-for="card in copy.network.cards" :key="card.num" class="card principle-card">
-            <div class="icon">{{ card.icon }}</div>
-            <span class="num">{{ card.num }}</span>
+        <div class="section-head">
+          <div class="kicker">{{ copy.principles.kicker }}</div>
+          <h2>{{ copy.principles.title }}</h2>
+          <p>{{ copy.principles.lead }}</p>
+        </div>
+        <div class="grid four">
+          <div v-for="card in copy.principles.cards" :key="card.title" class="card principle-card">
+            <span class="card-no">{{ card.no }}</span>
             <h3>{{ card.title }}</h3>
             <p>{{ card.desc }}</p>
           </div>
         </div>
-        <div class="quote-band">{{ copy.network.quote }}</div>
       </div>
     </section>
 
-    <section class="section alt" id="status">
+    <section id="stack" class="section">
       <div class="wrap reveal">
-        <div class="kicker">{{ copy.status.kicker }}</div>
-        <h2>{{ copy.status.title }}</h2>
-        <p class="lead">{{ copy.status.lead }}</p>
-        <div class="status-board">
-          <div class="status-card">
-            <span class="status impl">IMPLEMENTED</span>
-            <h3>{{ copy.status.mainTitle }}</h3>
-            <div class="tag-list">
-              <span v-for="item in copy.status.implemented" :key="item">{{ item }}</span>
-            </div>
-          </div>
-          <div class="status-side">
-            <div class="status-card">
-              <span class="status test">TESTNET</span>
-              <h3>{{ copy.status.testnetTitle }}</h3>
-              <div class="tag-list">
-                <span v-for="item in copy.status.testnet" :key="item">{{ item }}</span>
-              </div>
-            </div>
-            <div class="status-card">
-              <span class="status dev">IN DEVELOPMENT</span>
-              <h3>{{ copy.status.devTitle }}</h3>
-              <div class="tag-list">
-                <span v-for="item in copy.status.developing" :key="item">{{ item }}</span>
-              </div>
-            </div>
-            <div class="status-card">
-              <span class="status design">DESIGN IN PROGRESS</span>
-              <h3>{{ copy.status.designTitle }}</h3>
-              <div class="tag-list">
-                <span v-for="item in copy.status.designing" :key="item">{{ item }}</span>
-              </div>
-            </div>
-          </div>
+        <div class="section-head wide">
+          <div class="kicker">{{ copy.stack.kicker }}</div>
+          <h2>{{ copy.stack.title }}</h2>
+          <p>{{ copy.stack.lead }}</p>
         </div>
-        <div class="actions">
-          <a class="btn primary" :href="copy.docsUrl" target="_blank" rel="noreferrer">{{ copy.status.actions.docs }}</a>
-          <a class="btn" href="https://github.com/sat20-labs" target="_blank" rel="noreferrer">{{ copy.status.actions.github }}</a>
-          <a class="btn" href="https://mempool.sat20.org" target="_blank" rel="noreferrer">{{ copy.status.actions.explorer }}</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="stack">
-      <div class="wrap reveal">
-        <div class="kicker">{{ copy.stack.kicker }}</div>
-        <h2>{{ copy.stack.title }}</h2>
-        <p class="lead">{{ copy.stack.lead }}</p>
-        <div class="stack-grid">
+        <div class="grid three">
           <div v-for="card in copy.stack.cards" :key="card.title" class="card stack-card">
-            <div class="icon">{{ card.icon }}</div>
+            <div class="card-top">
+              <span class="icon">{{ card.icon }}</span>
+              <span class="status" :class="card.statusClass">{{ card.status }}</span>
+            </div>
             <h3>{{ card.title }}</h3>
             <p>{{ card.desc }}</p>
-            <div class="meta"><span>{{ card.meta }}</span><span>{{ card.state }}</span></div>
-          </div>
-        </div>
-        <div class="deploy-steps">
-          <div v-for="step in copy.stack.steps" :key="step.no" class="step">
-            <b>{{ step.no }}</b>
-            <h3>{{ step.title }}</h3>
-            <p>{{ step.desc }}</p>
-          </div>
-        </div>
-        <div class="actions">
-          <a class="btn primary" href="#join">{{ copy.stack.actions.join }}</a>
-          <a class="btn" href="https://ordx.market" target="_blank" rel="noreferrer">{{ copy.stack.actions.ecosystem }}</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section alt">
-      <div class="wrap reveal">
-        <div class="kicker">{{ copy.open.kicker }}</div>
-        <h2>{{ copy.open.title }}</h2>
-        <div class="open-grid">
-          <div class="big-statement">
-            <h3>{{ copy.open.statementTitle }}</h3>
-            <p>{{ copy.open.statementText }}</p>
-            <a class="btn cyan" :href="copy.docsUrl" target="_blank" rel="noreferrer">{{ copy.open.statementCta }}</a>
-          </div>
-          <div class="check-list">
-            <div v-for="item in copy.open.checks" :key="item.text" class="check">
-              <i>{{ item.icon }}</i>
-              <span>{{ item.text }}</span>
-            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section id="architecture" class="section alt">
       <div class="wrap reveal">
-        <div class="kicker">{{ copy.path.kicker }}</div>
-        <h2>{{ copy.path.title }}</h2>
-        <p class="lead">{{ copy.path.lead }}</p>
+        <div class="section-head wide">
+          <div class="kicker">{{ copy.architecture.kicker }}</div>
+          <h2>{{ copy.architecture.title }}</h2>
+          <p>{{ copy.architecture.lead }}</p>
+        </div>
         <div class="architecture">
-          <div v-for="layer in copy.path.layers" :key="layer.label" class="layer">
-            <div class="label">{{ layer.label }}</div>
+          <div v-for="layer in copy.architecture.layers" :key="layer.label" class="arch-layer">
+            <div class="arch-label">{{ layer.label }}</div>
             <h3>{{ layer.title }}</h3>
             <p>{{ layer.desc }}</p>
-            <div class="proof">{{ layer.proof }}</div>
+            <span>{{ layer.evidence }}</span>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section alt" id="security">
-      <div class="wrap reveal">
-        <div class="kicker">{{ copy.security.kicker }}</div>
-        <h2>{{ copy.security.title }}</h2>
-        <div class="security-layout">
-          <div class="security-quote">
-            {{ copy.security.quote }}
-            <small>{{ copy.security.quoteMeta }}</small>
-          </div>
-          <div class="evidence">
-            <div v-for="item in copy.security.evidence" :key="item" class="evidence-row">
-              <b>✓</b>
-              <span>{{ item }}</span>
-            </div>
+    <section id="community" class="section">
+      <div class="wrap two-col reveal">
+        <div>
+          <div class="kicker">{{ copy.community.kicker }}</div>
+          <h2>{{ copy.community.title }}</h2>
+          <p class="lead">{{ copy.community.lead }}</p>
+          <div class="actions">
+            <a class="btn primary" href="#participate">{{ copy.community.actions.partner }}</a>
+            <a class="btn" href="https://ordx.market" target="_blank" rel="noreferrer">{{ copy.community.actions.ecosystem }}</a>
           </div>
         </div>
-        <div class="actions">
-          <a class="btn cyan" :href="copy.docsUrl" target="_blank" rel="noreferrer">{{ copy.security.cta }}</a>
+        <div class="check-list">
+          <div v-for="item in copy.community.items" :key="item" class="check-row">
+            <b>✓</b>
+            <span>{{ item }}</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="participate">
+    <section id="ai" class="section alt">
       <div class="wrap reveal">
-        <div class="kicker">{{ copy.roles.kicker }}</div>
-        <h2>{{ copy.roles.title }}</h2>
-        <p class="lead">{{ copy.roles.lead }}</p>
-        <div class="roles-wrap">
+        <div class="section-head wide">
+          <div class="kicker">{{ copy.ai.kicker }}</div>
+          <h2>{{ copy.ai.title }}</h2>
+          <p>{{ copy.ai.lead }}</p>
+        </div>
+        <div class="grid three">
+          <div v-for="card in copy.ai.cards" :key="card.title" class="card ai-card">
+            <span class="status" :class="card.statusClass">{{ card.status }}</span>
+            <h3>{{ card.title }}</h3>
+            <p>{{ card.desc }}</p>
+            <ul>
+              <li v-for="item in card.items" :key="item">{{ item }}</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="participate" class="section">
+      <div class="wrap reveal">
+        <div class="section-head wide">
+          <div class="kicker">{{ copy.roles.kicker }}</div>
+          <h2>{{ copy.roles.title }}</h2>
+          <p>{{ copy.roles.lead }}</p>
+        </div>
+        <div class="role-layout">
           <div class="role-tabs" role="tablist">
             <button
               v-for="role in copy.roles.tabs"
               :key="role.key"
+              type="button"
               class="role-tab"
               :class="{ active: activeRole === role.key }"
               @click="activeRole = role.key"
@@ -247,158 +207,81 @@
             </button>
           </div>
           <div class="role-panel">
-            <div>
-              <span class="status impl">{{ activeRoleData.status }}</span>
-              <h3>{{ activeRoleData.title }}</h3>
-              <p>{{ activeRoleData.text }}</p>
-              <div class="actions">
-                <a class="btn primary" href="#join">{{ activeRoleData.cta }}</a>
-              </div>
-            </div>
+            <span class="status impl">{{ activeRoleData.status }}</span>
+            <h3>{{ activeRoleData.title }}</h3>
+            <p>{{ activeRoleData.text }}</p>
             <div class="role-benefits">
-              <div v-for="benefit in activeRoleData.benefits" :key="benefit" class="role-benefit">{{ benefit }}</div>
+              <div v-for="benefit in activeRoleData.benefits" :key="benefit">{{ benefit }}</div>
             </div>
-          </div>
-        </div>
-        <div class="flywheel">
-          <div class="flywheel-row">
-            <template v-for="(item, index) in copy.roles.flywheel" :key="`${item.type}-${index}`">
-              <div v-if="item.type === 'node'" class="wheel-node" :class="{ hot: item.hot }">{{ item.text }}</div>
-              <div v-else class="wheel-arrow">→</div>
-            </template>
+            <a class="btn primary" :href="activeRoleData.href" target="_blank" rel="noreferrer">{{ activeRoleData.cta }}</a>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section alt" id="gas">
+    <section id="roadmap" class="section alt">
       <div class="wrap reveal">
-        <div class="kicker">{{ copy.gas.kicker }}</div>
-        <h2>{{ copy.gas.title }}</h2>
-        <p class="lead">{{ copy.gas.lead }}</p>
-        <div class="economy-grid">
-          <div class="economy-flow">
-            <span class="status design">DESIGN IN PROGRESS</span>
-            <h3>{{ copy.gas.flowTitle }}</h3>
-            <div v-for="(line, index) in copy.gas.flowLines" :key="index" class="fee-line">
-              <div class="fee-box"><strong>{{ line.left.title }}</strong><br>{{ line.left.desc }}</div>
-              <div class="fee-arrow">→</div>
-              <div class="fee-box"><strong>{{ line.right.title }}</strong><br>{{ line.right.desc }}</div>
-            </div>
-            <div class="node-cards">
-              <div v-for="node in copy.gas.nodes" :key="node.title" class="node-card">
-                <h4>{{ node.title }}</h4>
-                <p>{{ node.desc }}</p>
-              </div>
-            </div>
-          </div>
-          <div class="economy-rules">
-            <div v-for="rule in copy.gas.rules" :key="rule.title" class="rule" :class="{ warn: rule.warn }">
-              <strong>{{ rule.title }}</strong>{{ rule.desc }}
-            </div>
-          </div>
+        <div class="section-head wide">
+          <div class="kicker">{{ copy.roadmap.kicker }}</div>
+          <h2>{{ copy.roadmap.title }}</h2>
+          <p>{{ copy.roadmap.lead }}</p>
         </div>
-        <div class="actions">
-          <a class="btn primary" href="#join">{{ copy.gas.actions.test }}</a>
-          <a class="btn" :href="copy.docsUrl" target="_blank" rel="noreferrer">{{ copy.gas.actions.docs }}</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="ai">
-      <div class="wrap reveal">
-        <div class="kicker">{{ copy.ai.kicker }}</div>
-        <h2>{{ copy.ai.title }}</h2>
-        <p class="lead">{{ copy.ai.lead }}</p>
-        <div class="agent-grid">
-          <div v-for="card in copy.ai.cards" :key="card.title" class="card agent-card">
-            <span class="status" :class="card.statusClass">{{ card.status }}</span>
-            <h3>{{ card.title }}</h3>
-            <ul>
-              <li v-for="item in card.items" :key="item">{{ item }}</li>
-            </ul>
-            <a class="btn small" :class="{ cyan: card.cyan }" :href="card.href" :target="card.external ? '_blank' : null" :rel="card.external ? 'noreferrer' : null">{{ card.cta }}</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section alt">
-      <div class="wrap reveal">
-        <div class="kicker">{{ copy.support.kicker }}</div>
-        <h2>{{ copy.support.title }}</h2>
-        <div class="sustain-grid">
-          <div class="sustain-copy">
-            <span class="status plan">FOUNDATION · PLANNED</span>
-            <h3>{{ copy.support.copyTitle }}</h3>
-            <p>{{ copy.support.copy1 }}</p>
-            <p>{{ copy.support.copy2 }}</p>
-          </div>
-          <div class="sponsor-grid">
-            <div v-for="item in copy.support.items" :key="item.title" class="sponsor">
-              <h4>{{ item.title }}</h4>
-              <p>{{ item.desc }}</p>
-            </div>
-          </div>
-        </div>
-        <div class="actions">
-          <a class="btn primary" href="#join">{{ copy.support.actions.sponsor }}</a>
-          <a class="btn" href="#join">{{ copy.support.actions.deploy }}</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="roadmap">
-      <div class="wrap reveal">
-        <div class="kicker">{{ copy.roadmap.kicker }}</div>
-        <h2>{{ copy.roadmap.title }}</h2>
-        <p class="lead">{{ copy.roadmap.lead }}</p>
         <div class="roadmap">
-          <div v-for="card in copy.roadmap.cards" :key="card.title" class="card road-card">
-            <span class="status" :class="card.statusClass">{{ card.status }}</span>
-            <h3>{{ card.title }}</h3>
-            <ul>
-              <li v-for="item in card.items" :key="item">{{ item }}</li>
-            </ul>
+          <div v-for="item in copy.roadmap.items" :key="item.title" class="road-item">
+            <span class="status" :class="item.statusClass">{{ item.status }}</span>
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.desc }}</p>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="cta" id="join">
-      <div class="wrap">
-        <div class="ctabox reveal">
-          <div class="kicker">{{ copy.join.kicker }}</div>
-          <h2>{{ copy.join.title }}</h2>
-          <p>{{ copy.join.lead }}</p>
-          <div class="cta-actions">
-            <a class="btn primary" href="https://x.com/SAT20Labs" target="_blank" rel="noreferrer">{{ copy.join.actions.contact }}</a>
-            <a class="btn" :href="copy.docsUrl" target="_blank" rel="noreferrer">{{ copy.join.actions.dev }}</a>
-            <a class="btn" href="https://sat20.org/pwa/?install=1" target="_blank" rel="noreferrer">{{ copy.join.actions.wallet }}</a>
-            <a class="btn cyan" href="https://github.com/sat20-labs" target="_blank" rel="noreferrer">{{ copy.join.actions.code }}</a>
+    <section id="docs" class="section">
+      <div class="wrap reveal">
+        <div class="docs-panel">
+          <div>
+            <div class="kicker">{{ copy.docs.kicker }}</div>
+            <h2>{{ copy.docs.title }}</h2>
+            <p>{{ copy.docs.lead }}</p>
+          </div>
+          <div class="doc-links">
+            <a v-for="link in copy.docs.links" :key="link.label" :href="link.href" target="_blank" rel="noreferrer">
+              <strong>{{ link.label }}</strong>
+              <span>{{ link.desc }}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="wrap reveal">
+        <div class="cta-box">
+          <div class="kicker">{{ copy.final.kicker }}</div>
+          <h2>{{ copy.final.title }}</h2>
+          <p>{{ copy.final.lead }}</p>
+          <div class="actions center">
+            <a class="btn primary" href="https://x.com/SAT20Labs" target="_blank" rel="noreferrer">{{ copy.final.actions.contact }}</a>
+            <a class="btn" :href="copy.docsUrl" target="_blank" rel="noreferrer">{{ copy.final.actions.docs }}</a>
+            <a class="btn cyan" href="https://github.com/sat20-labs" target="_blank" rel="noreferrer">{{ copy.final.actions.github }}</a>
           </div>
         </div>
       </div>
     </section>
 
     <footer class="footer">
-      <div class="wrap">
-        <div class="foot-top">
-          <div>
-            <a class="logo" href="#top">
-              <span class="logo-mark">S</span>
-              <span><em>SAT20</em> / SatoshiNet</span>
-            </a>
-            <p class="foot-brand">{{ copy.footer.brand }}</p>
-          </div>
-          <div v-for="col in copy.footer.columns" :key="col.title">
-            <div class="foot-title">{{ col.title }}</div>
-            <div class="foot-links">
-              <a v-for="link in col.links" :key="link.label" :href="link.href" :target="link.external ? '_blank' : null" :rel="link.external ? 'noreferrer' : null">{{ link.label }}</a>
-            </div>
-          </div>
+      <div class="wrap footer-grid">
+        <div>
+          <a class="brand" href="#top">
+            <span class="brand-mark">S</span>
+            <span><strong>SAT20</strong><small>SatoshiNet</small></span>
+          </a>
+          <p>{{ copy.footer.text }}</p>
         </div>
-        <div class="foot-note">{{ copy.footer.note }}</div>
+        <div v-for="col in copy.footer.columns" :key="col.title">
+          <h4>{{ col.title }}</h4>
+          <a v-for="link in col.links" :key="link.label" :href="link.href" :target="link.external ? '_blank' : null" :rel="link.external ? 'noreferrer' : null">{{ link.label }}</a>
+        </div>
       </div>
     </footer>
   </div>
@@ -429,620 +312,1160 @@ const switchLang = async (lang) => {
 
 const zh = {
   docsUrl: 'https://docs.sat20.org',
-  announcement: { badge: '正在共建', text: '聪网招募首批社区伙伴、独立节点运营者与 EVM 开发者。', link: '查看参与方式' },
+  announcement: {
+    badge: '官网更新',
+    text: '聪网正在从社区金融基础设施，走向比特币未来价值网络的原生执行层。',
+    link: '查看参与路径'
+  },
   nav: [
-    { href: '#network', label: '网络' },
-    { href: '#stack', label: 'Community Stack' },
-    { href: '#participate', label: '建设者' },
-    { href: '#gas', label: '节点与 GAS' },
-    { href: '#security', label: '安全' },
+    { href: '#vision', label: '愿景' },
+    { href: '#principles', label: '原则' },
+    { href: '#stack', label: '技术栈' },
+    { href: '#community', label: '生态路径' },
     { href: '#ai', label: 'AI Agent' },
     { href: '#roadmap', label: '路线图' }
   ],
   navCta: '参与建设',
   hero: {
-    eyebrow: 'OPEN BITCOIN-NATIVE EXECUTION NETWORK',
-    titlePrefix: '让每一个 BTC 社区，',
-    titleAccent: '建设、拥有并运行',
-    titleSuffix: '自己的金融基础设施',
-    lead: 'Bitcoin 提供资产来源与最终结算，聪网提供可验证的资产事实、用户可退出的跨层机制和开放的可编程执行环境。社区可以独立运行自己的节点、DEX、DAO、钱包、Indexer 与 Explorer。',
-    actions: { join: '参与建设', build: '为我的社区搭建', runNode: '运行节点', wallet: '打开钱包' },
-    chips: ['Assets from Bitcoin L1', 'Verifiable Asset Facts', 'User Exit Paths', 'Community-Owned Infrastructure'],
-    panelTitle: 'NETWORK ARCHITECTURE',
-    panelStatus: 'OPEN SYSTEM',
-    flow: [
-      { title: 'Bitcoin L1', desc: 'Assets · UTXO · Final Settlement', tag: 'ROOT', theme: 'orange' },
-      { title: 'Indexer', desc: 'Verifiable Asset Facts', tag: 'FACTS', theme: 'cyan' },
-      { title: 'STP', desc: 'Channels · Commitments · Exit', tag: 'CONTROL', theme: 'cyan' },
-      { title: 'SatoshiNet', desc: 'UTXO · Contracts · Execution', tag: 'EXECUTE', theme: 'orange' }
+    eyebrow: 'BITCOIN-NATIVE EXECUTION LAYER',
+    titlePrefix: '比特币未来价值网络的',
+    titleAccent: '原生执行层',
+    titleSuffix: '',
+    lead: 'Bitcoin L1 提供资产来源、UTXO 事实、最终结算和争议边界。聪网通过 Indexer、STP、智能合约、DKVS 与分布式 L1 Indexer，把这些能力延伸到更快、更低成本、可编程、可自动化的服务网络。',
+    actions: { join: '参与生态建设', stack: '理解技术栈', docs: '阅读文档' },
+    chips: ['Bitcoin-native', 'Indexer + STP', 'Smart Contracts', 'DKVS R&D', 'Distributed L1 Indexer'],
+    panelTitle: 'SAT20 STACK',
+    panelStatus: 'OPEN NETWORK',
+    layers: [
+      { title: 'Bitcoin L1', desc: '资产来源、UTXO 事实、最终结算与争议边界', tag: 'ROOT', theme: 'orange' },
+      { title: 'Indexer', desc: '可查询、可追溯、可复核的资产事实层', tag: 'FACTS', theme: 'cyan' },
+      { title: 'STP', desc: '跨层资产控制、退出路径和旧状态惩罚', tag: 'CONTROL', theme: 'cyan' },
+      { title: 'SatoshiNet', desc: '交易、智能合约、应用与服务执行环境', tag: 'EXECUTE', theme: 'orange' },
+      { title: 'DKVS / Distributed Indexer', desc: '研发中的开放数据与轻量化验证基础设施', tag: 'R&D', theme: 'violet' }
     ],
-    apps: ['DEX', 'DAO', 'Wallet', 'Explorer', 'Nodes', 'AI Agent'],
-    panelNote: '钱包掌握私钥和授权；Agent 读取证据、调用工具并解释风险。'
+    services: ['DEX', 'DAO', 'Wallet', 'Explorer', 'Prediction', 'VSN', 'AI Agent', 'Community Stack'],
+    panelNote: '社区金融基础设施是阶段性落地路径；长期目标是承接价值网络中的服务、应用和 Agent。'
   },
-  network: {
-    kicker: 'WHY SATOSHINET',
-    title: '让执行扩展，但不让用户重新回到托管体系',
-    lead: 'Bitcoin L1 适合承担资产、最终结算和争议边界。真正的挑战，是在把高频交易与复杂应用迁移到扩展层时，仍然保留可验证的资产事实、用户控制与退出路径。',
+  vision: {
+    kicker: 'LONG-TERM THESIS',
+    title: '不是再造一个新的加密网络，而是扩展 Bitcoin 的价值网络边界',
+    lead: '聪网的目标不是让所有社区依赖 SAT20 Labs，也不是把 Bitcoin 原生资产重新带回托管平台。真正需要构建的是一条从 Bitcoin L1 资产事实，到可验证控制路径，再到开放执行环境的连续路径。',
+    quote: '让每一个 BTC 社区建设自己的金融基础设施是重要手段；让 Bitcoin 成为未来价值网络的基础，才是聪网的长期叙事。'
+  },
+  principles: {
+    kicker: 'BITCOIN-NATIVE PRINCIPLES',
+    title: '聪网坚持的原生扩展原则',
+    lead: '判断一个 Bitcoin L2 或执行网络是否足够原生，不应只看是否使用 BTC 作为符号，而要看资产事实、用户控制、退出路径和执行责任是否清晰。',
     cards: [
-      { icon: '₿', num: '01 · ASSETS', title: '资产来自 Bitcoin', desc: 'BTC、Ordinals、Runes、BRC20、ORDX 等资产入口来自 BTC L1，而不是凭空生成一套与 Bitcoin 无关的应用资产。' },
-      { icon: 'F', num: '02 · FACTS', title: '事实可以复核', desc: 'Indexer 将交易、UTXO、确认、重组和协议事件表达为可追溯资产状态，为钱包、节点和 Agent 提供证据。' },
-      { icon: '↩', num: '03 · CONTROL', title: '用户保留保护路径', desc: 'STP 通过承诺交易、强制关闭、CSV 清扫和旧状态惩罚处理 Core Node 离线、失败或作恶等异常情况。' },
-      { icon: '{ }', num: '04 · EXECUTION', title: '应用独立执行', desc: 'SatoshiNet 承担交易、智能合约、DAO、DEX 和 Agent 自动化，让 Bitcoin L1 保持稳健和简洁。' }
-    ],
-    quote: '聪网不是要替代 Bitcoin，而是让 Bitcoin 原生资产获得一个更适合应用的执行环境。'
-  },
-  status: {
-    kicker: 'BUILDING, NOT PROMISING',
-    title: '从真实实现开始，而不是从叙事开始',
-    lead: '每项能力都应链接到代码、文档、Demo、Explorer 或测试证据。核心实现完成不等于生产成熟，官网用统一状态避免夸大。',
-    mainTitle: '核心实现已完成',
-    implemented: ['SatoshiNet Core', 'Indexer', 'Explorer', '钱包插件', 'PWA / 移动钱包', 'Wallet SDK', 'Launchpad', 'AMM', '限价单', 'Transcend', 'DAO', 'DEX 后台'],
-    testnetTitle: '可复核流程',
-    testnet: ['STP 通道生命周期', '承诺交易', '惩罚覆盖', 'Agent Wallet Skill', '安全快照'],
-    devTitle: '当前重点',
-    developing: ['EVM Runtime', 'Solidity / ABI', 'UTXO 资产接口', 'Community Builder Agent'],
-    designTitle: '经济与治理',
-    designing: ['GAS 质押', '节点准入', '长期安全模型', '未来基金会'],
-    actions: { docs: '查看完整文档', github: '查看 GitHub', explorer: '打开 Explorer' }
+      { no: '01', title: '资产来自 Bitcoin', desc: 'BTC、Ordinals、Runes、BRC20、ORDX 等资产入口来自 Bitcoin L1，而不是凭空生成与 Bitcoin 脱钩的资产体系。' },
+      { no: '02', title: '事实可以复核', desc: 'Indexer 把交易、UTXO、确认、重组和协议事件表达为可追溯资产状态，为钱包、节点、合约和 Agent 提供证据。' },
+      { no: '03', title: '用户保留控制', desc: 'STP 通过通道状态、承诺交易、强制关闭、CSV 清扫和旧状态惩罚，让异常情况下的保护路径可以被构造和验证。' },
+      { no: '04', title: '执行独立扩展', desc: 'SatoshiNet 承担高频交易、智能合约、DAO、DEX、Prediction、VSN 和 Agent 服务，让 Bitcoin L1 保持稳健。' }
+    ]
   },
   stack: {
-    kicker: 'COMMUNITY-OWNED INFRASTRUCTURE',
-    title: '不只是一个 DEX，而是一整套社区可自主运行的金融系统',
-    lead: '社区可以选择模块、自主部署，并保留自己的品牌、用户关系、运营规则和应用收入。SAT20 Labs 的目标不是制造长期依赖，而是降低独立建设的门槛。',
+    kicker: 'SAT20 TECHNOLOGY STACK',
+    title: '从资产事实到应用执行的完整技术栈',
+    lead: 'SAT20 的核心优势不是单一 DEX，也不是单一桥，而是 Indexer、STP、智能合约和正在研发中的数据基础设施共同构成的原生扩展体系。',
     cards: [
-      { icon: '⇄', title: '社区 DEX', desc: 'Launchpad、AMM、限价单、Transcend，以及社区品牌的交易前端和后台。', meta: 'TRADING', state: 'Implemented' },
-      { icon: '◎', title: 'DAO 与社区基金', desc: '成员 UID、推荐关系、捐献、空投、审核、排行榜和链上资金规则。', meta: 'GOVERNANCE', state: 'Implemented' },
-      { icon: 'W', title: '钱包与用户入口', desc: '钱包插件、移动端 / PWA 钱包、Wallet SDK 和社区定制入口。', meta: 'EXPERIENCE', state: 'Implemented' },
-      { icon: 'I', title: 'Indexer 与 Explorer', desc: '独立查询并追溯资产、交易、通道、合约状态和 L1 / L2 证据。', meta: 'DATA', state: 'Implemented' },
-      { icon: 'N', title: '节点与执行环境', desc: '运行 Mining Node 或 Core Node，为出块、合约执行和 STP 服务提供基础设施。', meta: 'NETWORK', state: 'Expanding' },
-      { icon: 'AI', title: 'AI Agent', desc: '验证安全状态，并逐步通过对话生成 DEX、DAO、Indexer 与 Explorer 的部署方案。', meta: 'INTERFACE', state: 'Building' }
-    ],
-    steps: [
-      { no: '01', title: '描述需求', desc: '说明社区、资产、用户、治理和流动性目标。' },
-      { no: '02', title: '选择模块', desc: '组合节点、DEX、DAO、钱包、Indexer 和 Explorer。' },
-      { no: '03', title: '测试与验证', desc: '完成测试网部署、合约配置和安全检查。' },
-      { no: '04', title: '独立运营', desc: '社区自主运行基础设施并持续扩展应用。' }
-    ],
-    actions: { join: '申请社区共建', ecosystem: '查看现有生态' }
-  },
-  open: {
-    kicker: 'AN OPEN NETWORK, NOT A CLOSED PLATFORM',
-    title: '当协议团队不在线，社区仍然应该能够运行',
-    statementTitle: '聪网的目标不是让所有社区依赖 SAT20 Labs。',
-    statementText: '真正开放的网络，应允许第三方独立运行节点、Indexer、Explorer、钱包和应用；关键协议、接口和测试证据持续公开；用户保护路径不应永久依赖单一团队在线配合。',
-    statementCta: '查看协议与证据',
-    checks: [
-      { icon: '✓', text: '第三方可以运行 Mining Node、Core Node、Indexer 与 Explorer' },
-      { icon: '✓', text: '钱包、DEX、DAO 与 Agent 可以由不同团队开发' },
-      { icon: '✓', text: '外部社区可以拥有自己的品牌、运营规则和用户入口' },
-      { icon: '✓', text: '协议状态、版本和验证路径应公开可复核' },
-      { icon: '↗', text: '节点、外部应用和独立贡献者统计正在建立' }
+      { icon: 'F', title: 'Indexer', status: 'Implemented', statusClass: 'impl', desc: '解析 Bitcoin L1 交易、协议资产、确认和重组，为应用和 Agent 提供可复核资产事实。' },
+      { icon: 'S', title: 'STP', status: 'Testnet', statusClass: 'test', desc: '通过通道、承诺、撤销、强制关闭和惩罚路径，构建用户可退出的跨层资产控制模型。' },
+      { icon: '{ }', title: 'Smart Contracts', status: 'In Development', statusClass: 'dev', desc: '支持模板合约、EVM 合约和自然语言合约，服务 DEX、DAO、Prediction、VSN 与 Agent 自动化。' },
+      { icon: 'D', title: 'DKVS', status: 'R&D', statusClass: 'rd', desc: '研发中的分布式键值基础设施，面向服务发现、状态协作、轻量数据发布和 Agent 可验证信号。' },
+      { icon: 'L1', title: 'Distributed L1 Indexer', status: 'R&D', statusClass: 'rd', desc: '面向低存储、低算力节点的分布式 L1 索引方案，让更多普通设备参与资产事实网络。' },
+      { icon: 'AI', title: 'AI Agent Layer', status: 'Design', statusClass: 'design', desc: '让 Agent 理解链上证据、解释风险、生成操作计划，并在钱包授权边界内执行任务。' }
     ]
   },
-  path: {
-    kicker: 'FROM BITCOIN FACTS TO PROGRAMMABLE EXECUTION',
-    title: '一条完整的资产、控制与执行路径',
-    lead: '不同层承担不同责任。聪网的可信度来自职责清晰、证据可追溯和异常路径可执行，而不是把所有安全笼统归因于 Bitcoin。',
+  architecture: {
+    kicker: 'ARCHITECTURE',
+    title: '不同层承担不同责任，安全边界必须可解释',
+    lead: '聪网不把所有安全笼统归因于 Bitcoin。每一层都需要清楚说明自己负责什么、输出什么证据、失败时如何处理。',
     layers: [
-      { label: '01 · ROOT', title: 'Bitcoin L1', desc: '提供 UTXO、资产入口、通道资金、最终链上结算和争议边界。', proof: 'Evidence: txid · vout · confirmations' },
-      { label: '02 · FACTS', title: 'Indexer', desc: '解析 BTC L1 交易、协议资产、mempool、确认与 reorg，为应用提供可复核事实。', proof: 'Evidence: asset state · protocol events' },
-      { label: '03 · CONTROL', title: 'STP', desc: '通过私人通道、承诺交易、撤销、CSV、强制关闭和惩罚路径控制跨层资产。', proof: 'Evidence: commitments · punish coverage' },
-      { label: '04 · EXECUTION', title: 'SatoshiNet', desc: '以增强型 UTXO 表达多资产，承载模板合约、EVM、DEX、DAO 和 Agent 合约。', proof: 'Evidence: blocks · Result TX · state root' }
+      { label: '01 · ROOT', title: 'Bitcoin L1', desc: '提供 UTXO、资产入口、通道资金、最终链上结算和争议边界。', evidence: 'Evidence: txid · vout · height · confirmations' },
+      { label: '02 · FACTS', title: 'Indexer', desc: '解析 BTC L1 交易、协议资产、mempool、确认与 reorg，为应用提供可复核事实。', evidence: 'Evidence: asset state · protocol events' },
+      { label: '03 · CONTROL', title: 'STP', desc: '通过私人通道、承诺交易、撤销、CSV、强制关闭和惩罚路径控制跨层资产。', evidence: 'Evidence: commitments · punish coverage' },
+      { label: '04 · EXECUTION', title: 'SatoshiNet', desc: '以增强型 UTXO 表达多资产，承载模板合约、EVM、DEX、DAO 和 Agent 合约。', evidence: 'Evidence: blocks · result tx · state root' }
     ]
   },
-  security: {
-    kicker: 'VERIFY, DO NOT ASSUME',
-    title: '安全不是一个余额数字，而是一组可以验证的退出证据',
-    quote: '用户应该知道资产位于哪里，并能判断在 Core Node 离线、失败或作恶时可以采取什么行动。',
-    quoteMeta: 'Asset safety model',
-    evidence: [
-      'BTC L1 Channel Point 存在且可查询',
-      '最新承诺交易可用，承诺高度单调前进',
-      '用户与 Core Node 余额与承诺状态一致',
-      '已撤销旧状态存在惩罚交易覆盖',
-      '强制关闭和 CSV 后清扫路径可构造',
-      '关键价值操作由钱包明确授权'
-    ],
-    cta: '阅读资产安全模型'
-  },
-  roles: {
-    kicker: 'BUILD, OPERATE, CREATE VALUE',
-    title: '不是依靠口号激励建设，而是让每个参与者提供真实服务',
-    lead: '选择你的角色，了解你可以建设什么、为什么值得参与，以及价值来自哪里。',
-    tabs: [
-      { key: 'community', label: 'BTC 社区' },
-      { key: 'developer', label: '开发者' },
-      { key: 'mining', label: 'Mining Node' },
-      { key: 'core', label: 'Core Node' },
-      { key: 'infra', label: '基础设施' },
-      { key: 'liquidity', label: '流动性伙伴' }
-    ],
-    flywheel: [
-      { type: 'node', text: '社区部署应用', hot: true }, { type: 'arrow' },
-      { type: 'node', text: '真实交易' }, { type: 'arrow' },
-      { type: 'node', text: '消耗 GAS', hot: true }, { type: 'arrow' },
-      { type: 'node', text: '节点获得费用' }, { type: 'arrow' },
-      { type: 'node', text: '更多独立节点' }, { type: 'arrow' },
-      { type: 'node', text: '更多应用与用户', hot: true }
-    ],
-    data: {
-      community: { status: 'BUILD & OWN', title: 'BTC 社区：拥有自己的基础设施', text: '部署自己的 DEX、DAO、钱包、Indexer 和 Explorer，保留品牌、用户关系、治理规则与应用入口，同时接入聪网共享的资产和执行环境。', benefits: ['社区品牌与用户入口', '应用层服务费用', '自主治理与基金规则', '可选择共享流动性'], cta: '申请社区共建' },
-      developer: { status: 'BUILD APPS', title: '开发者：在 BTC 原生资产之上构建应用', text: '使用模板合约、EVM 路线、Wallet SDK、Indexer 和聪网原生资产接口，开发交易、支付、DAO、游戏、Agent 与新的金融应用。', benefits: ['EVM 与 Solidity 路线', 'BTC 原生多资产接口', '客户项目与应用收入', 'Builder Grant 与生态支持'], cta: '开始开发' },
-      mining: { status: 'OPERATE', title: 'Mining Node：提供出块与合约执行', text: '计划质押 GAS，参与聪网出块、交易排序和合约执行，并根据实际打包的交易与合约调用获得 GAS 费用。节点承担在线和协议行为责任。', benefits: ['真实网络服务费用', '参与开放节点网络', '可验证运行状态', '无固定 APY 承诺'], cta: '参与节点测试' },
-      core: { status: 'STP SERVICE', title: 'Core Node：提供跨层通道与网络服务', text: '计划承担更高质押和在线要求，运行或配置 L1 Indexer，与钱包建立 STP 通道，并维护可验证的通道状态和安全材料。', benefits: ['STP 服务能力', '更高安全责任', '协议服务费用', '透明质押与处罚规则'], cta: '申请 Core Node' },
-      infra: { status: 'INFRASTRUCTURE', title: '基础设施团队：让网络更独立、更可靠', text: '独立运行 Indexer、Explorer、RPC、监控和托管服务，通过公共品赞助、API、SLA、定制索引与长期运维合同形成可持续服务。', benefits: ['API 与 SLA 收入', '托管和定制服务', '公共基础设施赞助', '提升网络去中心化'], cta: '运行基础设施' },
-      liquidity: { status: 'MARKET', title: '流动性伙伴：连接社区市场与资产需求', text: '为 AMM、限价单和社区市场提供流动性，获取应用协议明确产生的费用，同时承担市场、智能合约与流动性风险。', benefits: ['AMM 与限价单市场', '跨社区流动性路由', '应用协议费用', '风险透明而非收益承诺'], cta: '成为流动性伙伴' }
-    }
-  },
-  gas: {
-    kicker: 'NETWORK RESOURCE & SECURITY ASSET',
-    title: 'GAS 连接网络使用、节点服务与长期安全',
-    lead: 'GAS 是协议原生的资源和安全资产，不是官网的投资主角。完整经济规则仍需技术模拟、公开讨论、治理设计和法律审查。',
-    flowTitle: '当前费用与节点路径',
-    flowLines: [
-      { left: { title: '用户 / 合约', desc: '支付交易与执行 GAS' }, right: { title: '出块节点', desc: '获得全部协议 GAS 费用' } },
-      { left: { title: 'BTC L1 GAS', desc: '固定总量，协议发行' }, right: { title: 'Transcend', desc: '进入聪网参与使用与质押' } }
-    ],
-    nodes: [
-      { title: 'Mining Node', desc: '计划质押 GAS，提供出块、排序和合约执行，获得实际网络费用。' },
-      { title: 'Core Node', desc: '计划承担更高质押与在线要求，提供 STP 服务和跨层协调。' }
-    ],
-    rules: [
-      { title: '固定总量', desc: 'GAS 计划来自 BTC L1，并按公开规则通过 Transcend 进入聪网。' },
-      { title: '费用不销毁', desc: '当前设计为交易和合约 GAS 费用全部归实际出块节点。' },
-      { title: '服务，而非固定理财', desc: '节点费用来自实际网络工作，不承诺固定 APY、价格或回购。' },
-      { title: '不是股权', desc: 'GAS 不代表 SAT20 Labs 或未来基金会的股权、利润权或赎回权。' },
-      { title: '尚未最终化', desc: '完整分配、锁定、质押、处罚、节点准入与基金会 Treasury 规则发布前，均不应被描述为最终投资安排。', warn: true }
-    ],
-    actions: { test: '参与节点测试', docs: '阅读 GAS 文档' }
+  community: {
+    kicker: 'ECOSYSTEM ADOPTION PATH',
+    title: '社区金融基础设施是第一批可验证落地场景',
+    lead: '让 BTC 社区拥有自己的 DEX、DAO、钱包、Indexer、Explorer、节点和运营后台仍然重要。但它应被表达为聪网生态建设的切入点，而不是聪网的全部目标。',
+    actions: { partner: '申请共建', ecosystem: '查看生态' },
+    items: [
+      '社区可以保留品牌、用户关系、运营规则和应用收入',
+      '开发者可以基于 EVM、模板合约和 Wallet SDK 构建应用',
+      '节点与基础设施团队可以提供 Indexer、Explorer、RPC、监控和运维服务',
+      '流动性伙伴可以参与 AMM、限价单、Launchpad 和社区资产市场',
+      '机构和 VC 可以观察真实使用、费用流、节点经济和开放路线图'
+    ]
   },
   ai: {
-    kicker: 'AI AS AN INTERFACE, NOT A CUSTODIAN',
-    title: '让复杂协议变成可对话、可验证、可授权的操作',
-    lead: 'AI 是聪网的使用界面和自动化层，而不是资产托管人。钱包保存密钥和授权，Agent 读取证据、生成建议并调用工具。',
+    kicker: 'AI AGENT + VALUE NETWORK',
+    title: '聪网与 AI Agent 的结合，不止是交易助手',
+    lead: '如果 Bitcoin 是未来价值网络的根，Agent 需要的不只是聊天界面，而是可验证事实、可授权操作、可恢复账户和可执行服务。',
     cards: [
-      { status: 'TESTNET', statusClass: 'test', title: 'Agent Wallet', items: ['查询钱包、通道与 Indexer 证据', '检查承诺交易和惩罚覆盖', '通过 Wallet Adapter 发起操作', '不保存私钥和助记词'], cta: '查看安全规范', href: 'https://docs.sat20.org', external: true, cyan: true },
-      { status: 'IN DEVELOPMENT', statusClass: 'dev', title: 'Community Builder Agent', items: ['对话收集社区建设需求', '生成 DEX / DAO 架构与参数', '生成节点、Indexer 和 Explorer 配置', '管理员确认并由钱包签名部署'], cta: '加入首批共建', href: '#join' },
-      { status: 'PLANNED', statusClass: 'plan', title: 'Community Operator Agent', items: ['基金池和捐献报告', '空投候选与异常分析', 'DEX 流动性和交易分析', '治理提案和运营提醒'], cta: '提出应用需求', href: '#join' }
+      { title: 'Agent Wallet', status: 'Testnet', statusClass: 'test', desc: 'Agent 不直接持有私钥，而是在钱包授权边界内读取证据、解释风险并执行操作。', items: ['资产位置检查', '承诺交易与惩罚覆盖检查', '钱包授权与操作解释'] },
+      { title: 'Prediction / VSN', status: 'Design', statusClass: 'design', desc: '面向可验证信号、预测合约和 Agent oracle 的实验方向，强调证据、签名、时间和链上最小化提交。', items: ['Verified Signal Network', 'Prediction contract', 'Agent-provided oracle service'] },
+      { title: 'Decentralized Agent Network', status: 'R&D', statusClass: 'rd', desc: '长期方向是让聪网逐步支持识别用户、辅助密钥管理、账户恢复和服务自动化。', items: ['用户识别', '密钥协助与恢复', '服务发现与状态协作'] }
     ]
   },
-  support: {
-    kicker: 'SUSTAIN OPEN-SOURCE DEVELOPMENT',
-    title: '长期协议开发需要透明、可持续的支持结构',
-    copyTitle: '协议团队、未来基金会和 GAS 必须清晰分离',
-    copy1: '聪网当前由协议开发团队持续建设。未来计划成立独立非营利基金会，负责公共协议、开源资助、安全审计、生态 Grant 和透明治理。基金会尚未成立，官网不应以其名义接收资金或承诺 GAS 权益。',
-    copy2: '支持协议开发不等同于购买 GAS，也不承诺支持方获得网络利润或价格收益。',
-    items: [
-      { title: '赞助公开里程碑', desc: 'EVM Runtime、安全审计、Wallet SDK、Agent 和开发者工具。' },
-      { title: 'Community Stack 服务', desc: '付费部署、钱包集成、节点、Indexer、Explorer 与长期运维。' },
-      { title: 'Grant 与捐赠', desc: '支持明确公共品，并公开用途、预算、交付物和进度。' },
-      { title: '运行公共基础设施', desc: '直接贡献服务器、节点、Indexer、Explorer、RPC 或安全研究。' }
+  roles: {
+    kicker: 'BUILD, OPERATE, INVEST, PARTICIPATE',
+    title: '面向 BTC 生态参与者的清晰路径',
+    lead: '不同参与者关心的问题不同。官网负责讲清楚机会，Docs 负责提供协议事实、接入说明、证据和风险边界。',
+    tabs: [
+      { key: 'community', label: 'BTC 社区' },
+      { key: 'developers', label: '开发者' },
+      { key: 'infrastructure', label: '基础设施' },
+      { key: 'institutions', label: '机构 / VC' },
+      { key: 'agents', label: 'AI Agent' }
     ],
-    actions: { sponsor: '赞助一个里程碑', deploy: '申请付费部署' }
+    data: {
+      community: { status: 'ADOPTION PATH', title: 'BTC 社区：先拥有自己的应用和金融设施', text: '用社区 DEX、DAO、钱包、Indexer 和 Explorer 形成第一批真实场景，并逐步接入聪网共享执行和安全模型。', benefits: ['社区品牌与用户入口', '交易、治理与流动性工具', '可独立运行的基础设施'], cta: '查看社区路径', href: 'https://docs.sat20.org/start-here/btc-community.html' },
+      developers: { status: 'BUILD', title: '开发者：基于 Bitcoin 原生资产构建应用', text: '接入 Indexer、STP、Wallet SDK、EVM 和模板合约，把现有 Web3 技术栈带入 Bitcoin 原生资产场景。', benefits: ['EVM 开发者预览', '合约模板与 API 地图', 'DEX、DAO、Prediction、Agent 应用'], cta: '进入开发者中心', href: 'https://docs.sat20.org/build/' },
+      infrastructure: { status: 'OPERATE', title: '基础设施团队：运行节点、Indexer 和 Explorer', text: '为聪网和社区应用提供 Core Node、Mining Node、Indexer、Explorer、RPC、监控和运维服务。', benefits: ['节点服务', '数据服务', '运维和监控服务'], cta: '查看运行网络', href: 'https://docs.sat20.org/run/' },
+      institutions: { status: 'EVALUATE', title: '机构 / VC：评估一条 Bitcoin 原生扩展路线', text: '关注真实使用、费用流、节点经济、开源程度、基金会规划和长期网络价值，而不是只看短期 DEX 叙事。', benefits: ['路线图与状态矩阵', '生态需求与合作入口', '长期价值网络叙事'], cta: '查看生态建设', href: 'https://docs.sat20.org/ecosystem/' },
+      agents: { status: 'AUTOMATE', title: 'AI Agent 开发者：构建可验证、可授权的价值网络服务', text: '让 Agent 基于链上证据和钱包授权执行任务，而不是绕过用户控制或依赖中心化托管。', benefits: ['Agent Wallet Skill', '安全评估规范', 'VSN 与 Prediction 方向'], cta: '查看 AI Agent 文档', href: 'https://docs.sat20.org/ai/' }
+    }
   },
   roadmap: {
-    kicker: 'OPEN ROADMAP',
-    title: '技术、网络、生态和治理同时向前',
-    lead: '路线图不是价格承诺，也不是固定日期表。完成状态必须对应公开代码、文档、交易、测试记录或外部部署。',
-    cards: [
-      { status: 'NOW', statusClass: 'impl', title: '可编程执行与首批社区', items: ['EVM Runtime 与 UTXO 原生资产接口', 'Solidity、ABI、Event 与开发工具', 'Community Stack 标准部署流程', '外部社区 DEX / DAO 试点', '协议开发可持续资金方案'] },
-      { status: 'NEXT', statusClass: 'test', title: 'Agent、节点与共享流动性', items: ['Community Builder Agent', '钱包和社区通信机制', '更多独立 Mining / Core Node', '安全审计和故障演练', '跨社区流动性路由与聚合'] },
-      { status: 'LATER', statusClass: 'plan', title: '开放治理与多团队维护', items: ['更开放的节点准入', '完整 GAS 质押与处罚模型', '非营利基金会和 Treasury Policy', 'SIP 协议改进流程', '多团队共同维护协议和客户端'] }
+    kicker: 'ROADMAP',
+    title: '用状态表达进展，避免把研究方向包装成既成事实',
+    lead: '官网和文档中心统一采用 Implemented、Testnet、In Development、Design、R&D 等状态，清楚表达能力边界。',
+    items: [
+      { title: 'SatoshiNet Core / Indexer / Wallet / Explorer', status: 'Implemented', statusClass: 'impl', desc: '核心流程、钱包入口、浏览器和基础应用已经具备可展示基础。' },
+      { title: 'STP 通道生命周期和安全证据', status: 'Testnet', statusClass: 'test', desc: '重点呈现通道状态、承诺交易、强制关闭、惩罚覆盖和故障恢复路径。' },
+      { title: 'EVM Runtime 与合约开发者体验', status: 'In Development', statusClass: 'dev', desc: '推进 Solidity / ABI、UTXO 资产接口和合约模板目录。' },
+      { title: 'DKVS、分布式 L1 Indexer、VSN', status: 'R&D', statusClass: 'rd', desc: '服务更开放的数据、信号、索引和 Agent 协作网络。' }
     ]
   },
-  join: {
+  docs: {
+    kicker: 'DOCS AS EVIDENCE',
+    title: '文档中心应成为协议事实、实现和风险边界的证据库',
+    lead: '官网负责愿景、机会和行动路径；Docs 负责协议细节、实现状态、测试证据、接入流程和安全边界。',
+    links: [
+      { label: '理解聪网', desc: 'Bitcoin 原生扩展、资产安全模型、Indexer、STP、合约与 AI Agent', href: 'https://docs.sat20.org/learn/' },
+      { label: '开发者中心', desc: '快速开始、EVM、Wallet SDK、Indexer、合约模板和 API 源码地图', href: 'https://docs.sat20.org/build/' },
+      { label: '运行网络', desc: 'Mining Node、Core Node、Indexer、Explorer、RPC、监控和去中心化路线', href: 'https://docs.sat20.org/run/' },
+      { label: '协议与安全', desc: 'STP 白皮书、消息模型、威胁模型和第三方接入验收清单', href: 'https://docs.sat20.org/protocol/' }
+    ]
+  },
+  final: {
     kicker: 'JOIN SATOSHINET',
-    title: '聪网不是由一个团队独自完成的产品，而是一条需要共同建设的开放网络',
-    lead: '带着你的社区、资产、开发能力、节点资源、流动性或公共品预算加入聪网。你可以自主运行基础设施，也可以与协议团队共同完成第一套部署。',
-    actions: { contact: '联系 SAT20 Labs', dev: '开始开发', wallet: '打开钱包', code: '贡献代码' }
+    title: '参与建设 Bitcoin 原生价值网络',
+    lead: '我们需要开发者、社区、节点运营者、数据服务商、钱包、交易平台、AI Agent 团队、研究者和长期资本共同推进。',
+    actions: { contact: '联系 SAT20 Labs', docs: '阅读文档', github: '查看 GitHub' }
   },
   footer: {
-    brand: 'An open Bitcoin-native execution network where communities build, own and operate their own financial infrastructure.',
+    text: 'SAT20 / SatoshiNet builds Bitcoin-native infrastructure for the future value network.',
     columns: [
-      { title: 'NETWORK', links: [{ label: '技术架构', href: '#network' }, { label: '安全模型', href: '#security' }, { label: '节点与 GAS', href: '#gas' }, { label: 'Explorer', href: 'https://mempool.sat20.org', external: true }] },
-      { title: 'BUILD', links: [{ label: 'Community Stack', href: '#stack' }, { label: '建设者', href: '#participate' }, { label: 'AI Agent', href: '#ai' }, { label: 'GitHub', href: 'https://github.com/sat20-labs', external: true }] },
-      { title: 'CONNECT', links: [{ label: 'Docs', href: 'https://docs.sat20.org', external: true }, { label: 'DEX', href: 'https://ordx.market', external: true }, { label: 'Wallet', href: 'https://sat20.org/pwa/?install=1', external: true }, { label: 'X / Twitter', href: 'https://x.com/SAT20Labs', external: true }] }
-    ],
-    note: 'SAT20 / SatoshiNet 处于持续开发阶段。不同组件可能处于 Implemented、Testnet、In Development、Design in Progress、Planned 或 Experimental 状态。本页面为官网 V3 内容与交互原型，不构成资产销售、投资建议、收益承诺或法律意见。GAS、节点质押、基金会和治理规则以未来正式发布的协议、法律文件和链上规则为准。'
+      { title: 'Explore', links: [{ label: 'Vision', href: '#vision' }, { label: 'Stack', href: '#stack' }, { label: 'Roadmap', href: '#roadmap' }] },
+      { title: 'Resources', links: [{ label: 'Docs', href: 'https://docs.sat20.org', external: true }, { label: 'GitHub', href: 'https://github.com/sat20-labs', external: true }, { label: 'X', href: 'https://x.com/SAT20Labs', external: true }] }
+    ]
   }
 };
 
 const en = {
-  docsUrl: 'https://docs.sat20.org/english',
-  announcement: { badge: 'BUILDING NOW', text: 'SatoshiNet is recruiting first-wave community partners, independent node operators, and EVM developers.', link: 'See how to participate' },
+  docsUrl: 'https://docs.sat20.org',
+  announcement: {
+    badge: 'Updated narrative',
+    text: 'SatoshiNet is moving from community financial infrastructure toward the native execution layer for Bitcoin future value network.',
+    link: 'See participation paths'
+  },
   nav: [
-    { href: '#network', label: 'Network' },
-    { href: '#stack', label: 'Community Stack' },
-    { href: '#participate', label: 'Builders' },
-    { href: '#gas', label: 'Nodes & GAS' },
-    { href: '#security', label: 'Security' },
-    { href: '#ai', label: 'AI Agent' },
+    { href: '#vision', label: 'Vision' },
+    { href: '#principles', label: 'Principles' },
+    { href: '#stack', label: 'Stack' },
+    { href: '#community', label: 'Adoption' },
+    { href: '#ai', label: 'AI Agents' },
     { href: '#roadmap', label: 'Roadmap' }
   ],
-  navCta: 'Join the Build',
+  navCta: 'Join',
   hero: {
-    eyebrow: 'OPEN BITCOIN-NATIVE EXECUTION NETWORK',
-    titlePrefix: 'Let every BTC community ',
-    titleAccent: 'build, own, and operate',
-    titleSuffix: ' its own financial infrastructure',
-    lead: 'Bitcoin provides asset origin and final settlement. SatoshiNet provides verifiable asset facts, user-controlled cross-layer exits, and an open programmable execution environment. Communities can independently run their own nodes, DEXs, DAOs, wallets, indexers, and explorers.',
-    actions: { join: 'Join the Build', build: 'Build for My Community', runNode: 'Run a Node', wallet: 'Open Wallet' },
-    chips: ['Assets from Bitcoin L1', 'Verifiable Asset Facts', 'User Exit Paths', 'Community-Owned Infrastructure'],
-    panelTitle: 'NETWORK ARCHITECTURE',
-    panelStatus: 'OPEN SYSTEM',
-    flow: [
-      { title: 'Bitcoin L1', desc: 'Assets · UTXO · Final Settlement', tag: 'ROOT', theme: 'orange' },
-      { title: 'Indexer', desc: 'Verifiable Asset Facts', tag: 'FACTS', theme: 'cyan' },
-      { title: 'STP', desc: 'Channels · Commitments · Exit', tag: 'CONTROL', theme: 'cyan' },
-      { title: 'SatoshiNet', desc: 'UTXO · Contracts · Execution', tag: 'EXECUTE', theme: 'orange' }
+    eyebrow: 'BITCOIN-NATIVE EXECUTION LAYER',
+    titlePrefix: 'The native execution layer for',
+    titleAccent: 'Bitcoin future value network',
+    titleSuffix: '',
+    lead: 'Bitcoin L1 provides asset origin, UTXO facts, final settlement, and dispute boundaries. SatoshiNet extends them into a faster, lower-cost, programmable, and automatable service network through Indexer, STP, smart contracts, DKVS, and distributed L1 indexing.',
+    actions: { join: 'Join the ecosystem', stack: 'Understand the stack', docs: 'Read docs' },
+    chips: ['Bitcoin-native', 'Indexer + STP', 'Smart Contracts', 'DKVS R&D', 'Distributed L1 Indexer'],
+    panelTitle: 'SAT20 STACK',
+    panelStatus: 'OPEN NETWORK',
+    layers: [
+      { title: 'Bitcoin L1', desc: 'Asset origin, UTXO facts, final settlement, and dispute boundary', tag: 'ROOT', theme: 'orange' },
+      { title: 'Indexer', desc: 'Queryable, traceable, and reviewable asset fact layer', tag: 'FACTS', theme: 'cyan' },
+      { title: 'STP', desc: 'Cross-layer asset control, exit paths, and punishment coverage', tag: 'CONTROL', theme: 'cyan' },
+      { title: 'SatoshiNet', desc: 'Transactions, smart contracts, applications, and service execution', tag: 'EXECUTE', theme: 'orange' },
+      { title: 'DKVS / Distributed Indexer', desc: 'Open data and lightweight verification infrastructure under R&D', tag: 'R&D', theme: 'violet' }
     ],
-    apps: ['DEX', 'DAO', 'Wallet', 'Explorer', 'Nodes', 'AI Agent'],
-    panelNote: 'The wallet holds keys and authorization; the agent reads evidence, calls tools, and explains risk.'
+    services: ['DEX', 'DAO', 'Wallet', 'Explorer', 'Prediction', 'VSN', 'AI Agent', 'Community Stack'],
+    panelNote: 'Community financial infrastructure is the first adoption path. The long-term goal is to carry services, applications, and Agents in a value network.'
   },
-  network: {
-    kicker: 'WHY SATOSHINET',
-    title: 'Scale execution without sending users back into a custodial model',
-    lead: 'Bitcoin L1 is best suited for asset origin, final settlement, and dispute boundaries. The real challenge is moving high-frequency trading and complex applications into an extension layer while preserving verifiable facts, user control, and exit paths.',
+  vision: {
+    kicker: 'LONG-TERM THESIS',
+    title: 'Not another crypto network, but a way to extend the boundary of Bitcoin value network',
+    lead: 'SatoshiNet is not designed to make every community depend on SAT20 Labs, nor to move Bitcoin-native assets back into custodial platforms. The goal is a continuous path from Bitcoin L1 asset facts, to verifiable control, to open execution.',
+    quote: 'Helping BTC communities build their own financial infrastructure is an important method. Making Bitcoin the foundation of the future value network is the long-term narrative.'
+  },
+  principles: {
+    kicker: 'BITCOIN-NATIVE PRINCIPLES',
+    title: 'The native extension principles behind SatoshiNet',
+    lead: 'A Bitcoin L2 or execution network should be evaluated by asset facts, user control, exit paths, and execution responsibility, not merely by using BTC as a symbol.',
     cards: [
-      { icon: '₿', num: '01 · ASSETS', title: 'Assets come from Bitcoin', desc: 'BTC, Ordinals, Runes, BRC20, ORDX, and similar assets enter from BTC L1 instead of being recreated as an unrelated application token set.' },
-      { icon: 'F', num: '02 · FACTS', title: 'Facts can be verified', desc: 'The indexer expresses transactions, UTXOs, confirmations, reorgs, and protocol events as traceable asset state for wallets, nodes, and agents.' },
-      { icon: '↩', num: '03 · CONTROL', title: 'Users keep protection paths', desc: 'STP uses commitments, force-close, CSV sweep, and punishment for revoked states to handle offline, failed, or malicious core nodes.' },
-      { icon: '{ }', num: '04 · EXECUTION', title: 'Applications execute independently', desc: 'SatoshiNet carries trading, smart contracts, DAOs, DEXs, and agent automation while keeping Bitcoin L1 conservative and stable.' }
-    ],
-    quote: 'SatoshiNet is not here to replace Bitcoin. It gives Bitcoin-native assets an execution environment that is better suited for applications.'
-  },
-  status: {
-    kicker: 'BUILDING, NOT PROMISING',
-    title: 'Start from real implementation, not from narrative',
-    lead: 'Every capability should link to code, docs, demos, explorers, or test evidence. A core implementation is not the same thing as production maturity, so the homepage uses explicit states.',
-    mainTitle: 'Core implementation already exists',
-    implemented: ['SatoshiNet Core', 'Indexer', 'Explorer', 'Extension Wallet', 'PWA / Mobile Wallet', 'Wallet SDK', 'Launchpad', 'AMM', 'Limit Orders', 'Transcend', 'DAO', 'DEX Backend'],
-    testnetTitle: 'Verifiable flows',
-    testnet: ['STP channel lifecycle', 'Commitment transactions', 'Punish coverage', 'Agent Wallet Skill', 'Safety snapshots'],
-    devTitle: 'Current focus',
-    developing: ['EVM Runtime', 'Solidity / ABI', 'UTXO asset interfaces', 'Community Builder Agent'],
-    designTitle: 'Economics and governance',
-    designing: ['GAS staking', 'Node admission', 'Long-term safety model', 'Future foundation'],
-    actions: { docs: 'Read Full Docs', github: 'View GitHub', explorer: 'Open Explorer' }
+      { no: '01', title: 'Assets originate from Bitcoin', desc: 'BTC, Ordinals, Runes, BRC20, ORDX and related assets enter from Bitcoin L1 instead of being recreated as detached application assets.' },
+      { no: '02', title: 'Facts are reviewable', desc: 'Indexer turns transactions, UTXOs, confirmations, reorgs, and protocol events into traceable asset states for wallets, nodes, contracts, and Agents.' },
+      { no: '03', title: 'Users keep control', desc: 'STP uses channel state, commitments, force close, CSV sweep, and punishment for revoked states to make protection paths constructible and verifiable.' },
+      { no: '04', title: 'Execution scales independently', desc: 'SatoshiNet handles high-frequency trading, contracts, DAO, DEX, Prediction, VSN, and Agent services while Bitcoin L1 remains robust.' }
+    ]
   },
   stack: {
-    kicker: 'COMMUNITY-OWNED INFRASTRUCTURE',
-    title: 'Not just one DEX, but a full financial system a community can operate itself',
-    lead: 'Communities can choose modules, deploy independently, keep their own brand, user relationships, operating rules, and application revenue. The goal is not to create long-term dependency on SAT20 Labs, but to lower the cost of independent buildout.',
+    kicker: 'SAT20 TECHNOLOGY STACK',
+    title: 'A complete stack from asset facts to application execution',
+    lead: 'SAT20 is not just a DEX or a bridge. Its core advantage is the combination of Indexer, STP, smart contracts, and data infrastructure under R&D.',
     cards: [
-      { icon: '⇄', title: 'Community DEX', desc: 'Launchpad, AMM, limit order book, Transcend, plus community-branded trading frontends and backends.', meta: 'TRADING', state: 'Implemented' },
-      { icon: '◎', title: 'DAO and community funds', desc: 'Member UID, referral graphs, donations, airdrops, review flows, rankings, and on-chain treasury rules.', meta: 'GOVERNANCE', state: 'Implemented' },
-      { icon: 'W', title: 'Wallet and user entry', desc: 'Browser wallet, mobile / PWA wallet, Wallet SDK, and custom community entry surfaces.', meta: 'EXPERIENCE', state: 'Implemented' },
-      { icon: 'I', title: 'Indexer and explorer', desc: 'Independent inspection of assets, transactions, channels, contract state, and L1 / L2 evidence.', meta: 'DATA', state: 'Implemented' },
-      { icon: 'N', title: 'Nodes and execution environment', desc: 'Run a Mining Node or Core Node to provide block production, contract execution, and STP services.', meta: 'NETWORK', state: 'Expanding' },
-      { icon: 'AI', title: 'AI Agent', desc: 'Verify safety state and progressively generate deployment plans for DEX, DAO, indexer, and explorer through conversation.', meta: 'INTERFACE', state: 'Building' }
-    ],
-    steps: [
-      { no: '01', title: 'Describe your needs', desc: 'Explain community, assets, users, governance, and liquidity goals.' },
-      { no: '02', title: 'Choose modules', desc: 'Compose nodes, DEX, DAO, wallet, indexer, and explorer.' },
-      { no: '03', title: 'Test and verify', desc: 'Complete testnet deployment, contract configuration, and safety checks.' },
-      { no: '04', title: 'Operate independently', desc: 'Run infrastructure as your own and expand over time.' }
-    ],
-    actions: { join: 'Apply as a Community Partner', ecosystem: 'See Existing Ecosystem' }
-  },
-  open: {
-    kicker: 'AN OPEN NETWORK, NOT A CLOSED PLATFORM',
-    title: 'Communities should still be able to operate when the protocol team is offline',
-    statementTitle: 'The goal is not to make every community depend on SAT20 Labs.',
-    statementText: 'A genuinely open network should allow third parties to run nodes, indexers, explorers, wallets, and applications independently; keep protocols, interfaces, and test evidence public; and avoid making user protection permanently depend on a single online operator.',
-    statementCta: 'View Protocols and Evidence',
-    checks: [
-      { icon: '✓', text: 'Third parties can run Mining Nodes, Core Nodes, indexers, and explorers' },
-      { icon: '✓', text: 'Wallets, DEXs, DAOs, and agents can be built by different teams' },
-      { icon: '✓', text: 'External communities can keep their own brand, rules, and user entry points' },
-      { icon: '✓', text: 'Protocol state, versions, and verification paths should remain public and reviewable' },
-      { icon: '↗', text: 'Independent node, application, and contributor statistics are being assembled' }
+      { icon: 'F', title: 'Indexer', status: 'Implemented', statusClass: 'impl', desc: 'Parses Bitcoin L1 transactions, protocol assets, confirmations, and reorgs to provide reviewable asset facts.' },
+      { icon: 'S', title: 'STP', status: 'Testnet', statusClass: 'test', desc: 'Builds a user-exitable cross-layer asset-control model through channels, commitments, revocation, force close, and punishment paths.' },
+      { icon: '{ }', title: 'Smart Contracts', status: 'In Development', statusClass: 'dev', desc: 'Supports template contracts, EVM contracts, and natural-language contracts for DEX, DAO, Prediction, VSN, and Agent automation.' },
+      { icon: 'D', title: 'DKVS', status: 'R&D', statusClass: 'rd', desc: 'Distributed key-value infrastructure direction for service discovery, state coordination, lightweight data publishing, and verifiable Agent signals.' },
+      { icon: 'L1', title: 'Distributed L1 Indexer', status: 'R&D', statusClass: 'rd', desc: 'A distributed L1 indexing direction for low-storage and low-compute nodes so ordinary devices can join the asset-fact network.' },
+      { icon: 'AI', title: 'AI Agent Layer', status: 'Design', statusClass: 'design', desc: 'Allows Agents to understand evidence, explain risk, generate operation plans, and act within wallet authorization boundaries.' }
     ]
   },
-  path: {
-    kicker: 'FROM BITCOIN FACTS TO PROGRAMMABLE EXECUTION',
-    title: 'One complete path for assets, control, and execution',
-    lead: 'Different layers carry different responsibilities. Trust comes from explicit responsibility boundaries, traceable evidence, and executable failure paths, not from vaguely attributing everything to Bitcoin.',
+  architecture: {
+    kicker: 'ARCHITECTURE',
+    title: 'Each layer has a clear responsibility and evidence boundary',
+    lead: 'SatoshiNet does not attribute all security vaguely to Bitcoin. Each layer must explain what it does, what evidence it outputs, and what happens when it fails.',
     layers: [
-      { label: '01 · ROOT', title: 'Bitcoin L1', desc: 'Provides UTXOs, asset entry, channel funding, final settlement, and dispute boundaries.', proof: 'Evidence: txid · vout · confirmations' },
-      { label: '02 · FACTS', title: 'Indexer', desc: 'Parses BTC L1 transactions, protocol assets, mempool state, confirmations, and reorgs into reviewable facts.', proof: 'Evidence: asset state · protocol events' },
-      { label: '03 · CONTROL', title: 'STP', desc: 'Controls cross-layer assets through private channels, commitments, revocation, CSV, force-close, and punishment paths.', proof: 'Evidence: commitments · punish coverage' },
-      { label: '04 · EXECUTION', title: 'SatoshiNet', desc: 'Represents multi-asset state in an enhanced UTXO model and hosts template contracts, EVM, DEXs, DAOs, and agent contracts.', proof: 'Evidence: blocks · Result TX · state root' }
+      { label: '01 · ROOT', title: 'Bitcoin L1', desc: 'Provides UTXOs, asset entry, channel funding, final settlement, and dispute boundaries.', evidence: 'Evidence: txid · vout · height · confirmations' },
+      { label: '02 · FACTS', title: 'Indexer', desc: 'Parses Bitcoin L1 transactions, protocol assets, mempool events, confirmations, and reorgs.', evidence: 'Evidence: asset state · protocol events' },
+      { label: '03 · CONTROL', title: 'STP', desc: 'Controls cross-layer assets through private channels, commitments, revocation, CSV, force close, and punishment paths.', evidence: 'Evidence: commitments · punish coverage' },
+      { label: '04 · EXECUTION', title: 'SatoshiNet', desc: 'Uses enhanced UTXO to express multi-assets and run template contracts, EVM, DEX, DAO, and Agent contracts.', evidence: 'Evidence: blocks · result tx · state root' }
     ]
   },
-  security: {
-    kicker: 'VERIFY, DO NOT ASSUME',
-    title: 'Security is not one balance number. It is a set of verifiable exit proofs.',
-    quote: 'Users should know where assets are and what they can do if a Core Node goes offline, fails, or behaves maliciously.',
-    quoteMeta: 'Asset safety model',
-    evidence: [
-      'BTC L1 channel point exists and is queryable',
-      'Latest commitment is available and commitment height moves monotonically',
-      'Client and Core Node balances match commitment state',
-      'Punishment coverage exists for revoked old states',
-      'Force-close and post-CSV sweep paths can be constructed',
-      'High-value operations require explicit wallet authorization'
-    ],
-    cta: 'Read the Asset Safety Model'
-  },
-  roles: {
-    kicker: 'BUILD, OPERATE, CREATE VALUE',
-    title: 'Not slogans, but real services each participant can provide',
-    lead: 'Choose your role and understand what you can build, why it is worth joining, and where value comes from.',
-    tabs: [
-      { key: 'community', label: 'BTC Community' },
-      { key: 'developer', label: 'Developer' },
-      { key: 'mining', label: 'Mining Node' },
-      { key: 'core', label: 'Core Node' },
-      { key: 'infra', label: 'Infrastructure' },
-      { key: 'liquidity', label: 'Liquidity Partner' }
-    ],
-    flywheel: [
-      { type: 'node', text: 'Communities deploy apps', hot: true }, { type: 'arrow' },
-      { type: 'node', text: 'Real transactions' }, { type: 'arrow' },
-      { type: 'node', text: 'GAS is consumed', hot: true }, { type: 'arrow' },
-      { type: 'node', text: 'Nodes earn fees' }, { type: 'arrow' },
-      { type: 'node', text: 'More independent nodes' }, { type: 'arrow' },
-      { type: 'node', text: 'More apps and users', hot: true }
-    ],
-    data: {
-      community: { status: 'BUILD & OWN', title: 'BTC Community: own your infrastructure', text: 'Deploy your own DEX, DAO, wallet, indexer, and explorer while keeping your own brand, user relationships, governance rules, and application entry points, all while connecting to shared assets and execution.', benefits: ['Community brand and user entry', 'Application-layer service fees', 'Independent governance and treasury rules', 'Optional shared liquidity'], cta: 'Apply as a Community Partner' },
-      developer: { status: 'BUILD APPS', title: 'Developers: build on Bitcoin-native assets', text: 'Use template contracts, the EVM path, Wallet SDK, indexer interfaces, and SatoshiNet-native asset APIs to build trading, payments, DAOs, games, agents, and new financial applications.', benefits: ['EVM and Solidity path', 'Bitcoin-native multi-asset interfaces', 'Client and app revenue', 'Builder grants and ecosystem support'], cta: 'Start Building' },
-      mining: { status: 'OPERATE', title: 'Mining Node: provide block production and execution', text: 'Planned GAS staking allows nodes to participate in block production, transaction ordering, and contract execution, earning fees from real network work. Nodes carry online and protocol responsibility.', benefits: ['Real network service fees', 'Participation in an open node network', 'Verifiable operating state', 'No fixed APY promise'], cta: 'Join Node Testing' },
-      core: { status: 'STP SERVICE', title: 'Core Node: provide cross-layer channel service', text: 'Core Nodes are expected to take on stronger staking and uptime requirements, run or connect to an L1 indexer, establish STP channels with wallets, and maintain verifiable channel state and safety material.', benefits: ['STP service capability', 'Higher safety responsibility', 'Protocol service fees', 'Transparent staking and slashing rules'], cta: 'Apply to Run a Core Node' },
-      infra: { status: 'INFRASTRUCTURE', title: 'Infrastructure teams: make the network more independent and reliable', text: 'Run indexers, explorers, RPC, monitoring, and hosted services independently, and turn public-goods sponsorship, APIs, SLAs, custom indexing, and long-term operations into sustainable service businesses.', benefits: ['API and SLA revenue', 'Hosted and custom services', 'Public infrastructure sponsorship', 'More network decentralization'], cta: 'Run Infrastructure' },
-      liquidity: { status: 'MARKET', title: 'Liquidity partners: connect market demand across communities', text: 'Provide liquidity for AMMs, limit books, and community markets. Earn clearly defined application fees while carrying market, contract, and liquidity risk.', benefits: ['AMM and order-book markets', 'Cross-community liquidity routing', 'Application protocol fees', 'Transparent risk instead of return promises'], cta: 'Become a Liquidity Partner' }
-    }
-  },
-  gas: {
-    kicker: 'NETWORK RESOURCE & SECURITY ASSET',
-    title: 'GAS links network usage, node service, and long-term security',
-    lead: 'GAS is a native resource and safety asset for the protocol, not the homepage’s investment headline. Full economic rules still need technical simulation, open discussion, governance design, and legal review.',
-    flowTitle: 'Current fee and node paths',
-    flowLines: [
-      { left: { title: 'Users / contracts', desc: 'Pay transaction and execution GAS' }, right: { title: 'Block-producing nodes', desc: 'Receive all protocol GAS fees' } },
-      { left: { title: 'BTC L1 GAS', desc: 'Fixed supply, issued by protocol' }, right: { title: 'Transcend', desc: 'Enters SatoshiNet for usage and staking' } }
-    ],
-    nodes: [
-      { title: 'Mining Node', desc: 'Planned to stake GAS, provide block production, ordering, and execution, and earn actual network fees.' },
-      { title: 'Core Node', desc: 'Planned to carry stronger staking and uptime requirements while offering STP and cross-layer coordination.' }
-    ],
-    rules: [
-      { title: 'Fixed supply', desc: 'GAS is planned to originate on BTC L1 and enter SatoshiNet through public Transcend rules.' },
-      { title: 'Fees are not burned', desc: 'The current design sends transaction and contract GAS fees entirely to actual block-producing nodes.' },
-      { title: 'Service, not fixed yield', desc: 'Node revenue comes from real network work and does not imply fixed APY, price support, or buyback.' },
-      { title: 'Not equity', desc: 'GAS does not represent equity, profit rights, or redemption rights in SAT20 Labs or any future foundation.' },
-      { title: 'Not finalized', desc: 'Allocation, lockup, staking, slashing, node admission, and future treasury policy should not be described as final until formally released.', warn: true }
-    ],
-    actions: { test: 'Join Node Testing', docs: 'Read GAS Docs' }
+  community: {
+    kicker: 'ECOSYSTEM ADOPTION PATH',
+    title: 'Community financial infrastructure is the first verifiable adoption scenario',
+    lead: 'It remains important for BTC communities to own their DEX, DAO, wallet, Indexer, Explorer, nodes, and operations backend. But this should be presented as the first adoption path, not the entire SatoshiNet vision.',
+    actions: { partner: 'Apply to build', ecosystem: 'View ecosystem' },
+    items: [
+      'Communities keep their brand, user relationship, rules, and application revenue',
+      'Developers can build through EVM, template contracts, and Wallet SDK',
+      'Infrastructure teams can provide Indexer, Explorer, RPC, monitoring, and operations',
+      'Liquidity partners can join AMM, limit orders, Launchpad, and community asset markets',
+      'Institutions and VCs can evaluate real usage, fee flow, node economics, and open roadmap'
+    ]
   },
   ai: {
-    kicker: 'AI AS AN INTERFACE, NOT A CUSTODIAN',
-    title: 'Turn complex protocols into conversational, verifiable, authorized operations',
-    lead: 'AI is the interface and automation layer for SatoshiNet, not the custodian. The wallet stores keys and authorization. The agent reads evidence, makes suggestions, and calls tools.',
+    kicker: 'AI AGENT + VALUE NETWORK',
+    title: 'The AI Agent direction is more than a trading assistant',
+    lead: 'If Bitcoin is the root of the future value network, Agents need verifiable facts, authorized actions, recoverable accounts, and executable services.',
     cards: [
-      { status: 'TESTNET', statusClass: 'test', title: 'Agent Wallet', items: ['Query wallet, channel, and indexer evidence', 'Inspect commitments and punish coverage', 'Initiate actions through a wallet adapter', 'Never store private keys or seed phrases'], cta: 'View Safety Rules', href: 'https://docs.sat20.org/english', external: true, cyan: true },
-      { status: 'IN DEVELOPMENT', statusClass: 'dev', title: 'Community Builder Agent', items: ['Gather community build requirements through dialogue', 'Generate DEX / DAO architecture and parameters', 'Produce node, indexer, and explorer configuration', 'Admins confirm and deploy through wallet signatures'], cta: 'Join the First Cohort', href: '#join' },
-      { status: 'PLANNED', statusClass: 'plan', title: 'Community Operator Agent', items: ['Treasury and donation reports', 'Airdrop candidate and anomaly analysis', 'DEX liquidity and trading analysis', 'Governance proposal and operations reminders'], cta: 'Submit a Use Case', href: '#join' }
+      { title: 'Agent Wallet', status: 'Testnet', statusClass: 'test', desc: 'Agents do not directly hold private keys. They read evidence, explain risk, and act within wallet authorization boundaries.', items: ['Asset-location checks', 'Commitment and punishment coverage checks', 'Wallet authorization and operation explanation'] },
+      { title: 'Prediction / VSN', status: 'Design', statusClass: 'design', desc: 'Experimental directions for verifiable signals, prediction contracts, and Agent oracle services with minimal on-chain commitments.', items: ['Verified Signal Network', 'Prediction contract', 'Agent-provided oracle service'] },
+      { title: 'Decentralized Agent Network', status: 'R&D', statusClass: 'rd', desc: 'Long-term direction for user recognition, assisted key management, account recovery, and service automation.', items: ['User recognition', 'Key assistance and recovery', 'Service discovery and state coordination'] }
     ]
   },
-  support: {
-    kicker: 'SUSTAIN OPEN-SOURCE DEVELOPMENT',
-    title: 'Long-term protocol development needs transparent, sustainable support',
-    copyTitle: 'The protocol team, a future foundation, and GAS must remain clearly separated',
-    copy1: 'SatoshiNet is currently being built by the protocol development team. A future independent non-profit foundation is planned to support public protocol work, open-source grants, security audits, ecosystem grants, and transparent governance. Until that exists, the website should not accept funds or imply GAS rights on its behalf.',
-    copy2: 'Supporting protocol development is not the same as buying GAS and does not promise access to profits or price upside.',
-    items: [
-      { title: 'Sponsor public milestones', desc: 'EVM runtime, security audits, Wallet SDK, agents, and developer tooling.' },
-      { title: 'Community Stack services', desc: 'Paid deployment, wallet integration, nodes, indexers, explorers, and long-term operations.' },
-      { title: 'Grants and donations', desc: 'Support explicit public goods with public scope, budget, deliverables, and progress.' },
-      { title: 'Run public infrastructure', desc: 'Directly contribute servers, nodes, indexers, explorers, RPC, or security research.' }
+  roles: {
+    kicker: 'BUILD, OPERATE, INVEST, PARTICIPATE',
+    title: 'Clear paths for Bitcoin ecosystem participants',
+    lead: 'Different participants care about different issues. The website explains opportunity and action paths. Docs provide protocol facts, integration details, evidence, and risk boundaries.',
+    tabs: [
+      { key: 'community', label: 'BTC Communities' },
+      { key: 'developers', label: 'Developers' },
+      { key: 'infrastructure', label: 'Infrastructure' },
+      { key: 'institutions', label: 'Institutions / VC' },
+      { key: 'agents', label: 'AI Agents' }
     ],
-    actions: { sponsor: 'Sponsor a Milestone', deploy: 'Request Paid Deployment' }
+    data: {
+      community: { status: 'ADOPTION PATH', title: 'BTC communities: own your first applications and financial rails', text: 'Use community DEX, DAO, wallet, Indexer, and Explorer as the first real scenario, then connect to SatoshiNet shared execution and safety model.', benefits: ['Community brand and user entry', 'Trading, governance, and liquidity tools', 'Independently operated infrastructure'], cta: 'View community path', href: 'https://docs.sat20.org/start-here/btc-community.html' },
+      developers: { status: 'BUILD', title: 'Developers: build with Bitcoin-native assets', text: 'Integrate Indexer, STP, Wallet SDK, EVM, and contract templates to bring existing Web3 development experience into Bitcoin-native asset scenarios.', benefits: ['EVM developer preview', 'Contract templates and API map', 'DEX, DAO, Prediction, and Agent apps'], cta: 'Open developer center', href: 'https://docs.sat20.org/build/' },
+      infrastructure: { status: 'OPERATE', title: 'Infrastructure teams: run nodes, Indexers, and Explorers', text: 'Provide Core Node, Mining Node, Indexer, Explorer, RPC, monitoring, and operations services for SatoshiNet and community apps.', benefits: ['Node services', 'Data services', 'Operations and monitoring'], cta: 'View run docs', href: 'https://docs.sat20.org/run/' },
+      institutions: { status: 'EVALUATE', title: 'Institutions / VCs: evaluate a Bitcoin-native extension path', text: 'Look at real usage, fee flow, node economics, open-source progress, foundation planning, and long-term network value instead of a short-term DEX narrative.', benefits: ['Roadmap and status matrix', 'Ecosystem needs and partnerships', 'Long-term value network thesis'], cta: 'View ecosystem docs', href: 'https://docs.sat20.org/ecosystem/' },
+      agents: { status: 'AUTOMATE', title: 'AI Agent builders: build verifiable and authorized value-network services', text: 'Let Agents act on chain evidence and wallet authorization instead of bypassing user control or relying on custodial intermediaries.', benefits: ['Agent Wallet Skill', 'Safety evaluation standard', 'VSN and Prediction direction'], cta: 'View AI Agent docs', href: 'https://docs.sat20.org/ai/' }
+    }
   },
   roadmap: {
-    kicker: 'OPEN ROADMAP',
-    title: 'Technology, network, ecosystem, and governance move together',
-    lead: 'The roadmap is not a price promise or a fixed date chart. Completion should map to public code, docs, transactions, test records, or external deployment.',
-    cards: [
-      { status: 'NOW', statusClass: 'impl', title: 'Programmable execution and first communities', items: ['EVM runtime and UTXO-native asset interfaces', 'Solidity, ABI, events, and developer tooling', 'Standard Community Stack deployment flow', 'External community DEX / DAO pilots', 'Sustainable protocol development funding paths'] },
-      { status: 'NEXT', statusClass: 'test', title: 'Agents, nodes, and shared liquidity', items: ['Community Builder Agent', 'Wallet and community communication paths', 'More independent Mining / Core Nodes', 'Security audits and failure drills', 'Cross-community routing and aggregation'] },
-      { status: 'LATER', statusClass: 'plan', title: 'Open governance and multi-team maintenance', items: ['More open node admission', 'Full GAS staking and slashing model', 'Non-profit foundation and treasury policy', 'SIP protocol improvement process', 'Protocol and client maintenance by multiple teams'] }
+    kicker: 'ROADMAP',
+    title: 'Use status labels instead of treating research as finished product',
+    lead: 'The website and docs use Implemented, Testnet, In Development, Design, and R&D labels to make capability boundaries clear.',
+    items: [
+      { title: 'SatoshiNet Core / Indexer / Wallet / Explorer', status: 'Implemented', statusClass: 'impl', desc: 'Core flow, wallet entry, explorer, and basic applications have demonstrable foundations.' },
+      { title: 'STP channel lifecycle and safety evidence', status: 'Testnet', statusClass: 'test', desc: 'Focus on channel state, commitments, force close, punishment coverage, and recovery paths.' },
+      { title: 'EVM Runtime and developer experience', status: 'In Development', statusClass: 'dev', desc: 'Solidity / ABI, UTXO asset interfaces, and contract template catalog are being advanced.' },
+      { title: 'DKVS, distributed L1 Indexer, and VSN', status: 'R&D', statusClass: 'rd', desc: 'Directions for a more open data, signal, indexing, and Agent coordination network.' }
     ]
   },
-  join: {
+  docs: {
+    kicker: 'DOCS AS EVIDENCE',
+    title: 'Docs should become the evidence base for protocol facts, implementation, and risk boundaries',
+    lead: 'The website explains vision, opportunities, and action paths. Docs provide protocol details, implementation status, test evidence, integration flows, and safety boundaries.',
+    links: [
+      { label: 'Understand SatoshiNet', desc: 'Bitcoin-native extension, asset safety model, Indexer, STP, contracts, and AI Agents', href: 'https://docs.sat20.org/learn/' },
+      { label: 'Developer Center', desc: 'Quickstart, EVM, Wallet SDK, Indexer, contract templates, and API source map', href: 'https://docs.sat20.org/build/' },
+      { label: 'Run the Network', desc: 'Mining Node, Core Node, Indexer, Explorer, RPC, monitoring, and decentralization roadmap', href: 'https://docs.sat20.org/run/' },
+      { label: 'Protocol and Security', desc: 'STP whitepaper, message model, threat model, and third-party integration checklist', href: 'https://docs.sat20.org/protocol/' }
+    ]
+  },
+  final: {
     kicker: 'JOIN SATOSHINET',
-    title: 'SatoshiNet is not a product one team finishes alone. It is an open network built together.',
-    lead: 'Bring your community, assets, developer capacity, node resources, liquidity, or public-goods budget. You can run infrastructure independently or build the first deployment together with the protocol team.',
-    actions: { contact: 'Contact SAT20 Labs', dev: 'Start Building', wallet: 'Open Wallet', code: 'Contribute Code' }
+    title: 'Build the Bitcoin-native value network',
+    lead: 'We need developers, communities, node operators, data providers, wallets, exchanges, AI Agent teams, researchers, and long-term capital to move this forward.',
+    actions: { contact: 'Contact SAT20 Labs', docs: 'Read docs', github: 'View GitHub' }
   },
   footer: {
-    brand: 'An open Bitcoin-native execution network where communities build, own, and operate their own financial infrastructure.',
+    text: 'SAT20 / SatoshiNet builds Bitcoin-native infrastructure for the future value network.',
     columns: [
-      { title: 'NETWORK', links: [{ label: 'Architecture', href: '#network' }, { label: 'Security Model', href: '#security' }, { label: 'Nodes & GAS', href: '#gas' }, { label: 'Explorer', href: 'https://mempool.sat20.org', external: true }] },
-      { title: 'BUILD', links: [{ label: 'Community Stack', href: '#stack' }, { label: 'Builders', href: '#participate' }, { label: 'AI Agent', href: '#ai' }, { label: 'GitHub', href: 'https://github.com/sat20-labs', external: true }] },
-      { title: 'CONNECT', links: [{ label: 'Docs', href: 'https://docs.sat20.org/english', external: true }, { label: 'DEX', href: 'https://ordx.market', external: true }, { label: 'Wallet', href: 'https://sat20.org/pwa/?install=1', external: true }, { label: 'X / Twitter', href: 'https://x.com/SAT20Labs', external: true }] }
-    ],
-    note: 'SAT20 / SatoshiNet remains under active development. Different components may be in Implemented, Testnet, In Development, Design in Progress, Planned, or Experimental states. This page reflects a V3 homepage content prototype and does not constitute an asset sale, investment advice, return promise, or legal opinion. GAS, node staking, any future foundation, and governance rules depend on future formal protocol, legal, and on-chain releases.'
+      { title: 'Explore', links: [{ label: 'Vision', href: '#vision' }, { label: 'Stack', href: '#stack' }, { label: 'Roadmap', href: '#roadmap' }] },
+      { title: 'Resources', links: [{ label: 'Docs', href: 'https://docs.sat20.org', external: true }, { label: 'GitHub', href: 'https://github.com/sat20-labs', external: true }, { label: 'X', href: 'https://x.com/SAT20Labs', external: true }] }
+    ]
   }
 };
 
 const copy = computed(() => (locale.value === 'zh' ? zh : en));
-const activeRoleData = computed(() => copy.value.roles.data[activeRole.value]);
+const activeRoleData = computed(() => copy.value.roles.data[activeRole.value] || copy.value.roles.data.community);
 
 onMounted(() => {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.08 }
-  );
+  const reveals = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)) {
+    reveals.forEach((item) => item.classList.add('visible'));
+    return;
+  }
 
-  document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  reveals.forEach((item) => observer.observe(item));
 });
 </script>
 
 <style scoped>
 .homepage {
-  --bg:#07090d;--bg2:#0a0d12;--panel:#10151c;--panel2:#141b24;--panel3:#0d1218;
-  --text:#f4f7fb;--muted:#9aa8b8;--muted2:#6f7d8d;--line:#25303c;--line2:#344252;
-  --orange:#f7931a;--orange2:#ffb04a;--cyan:#57d8cb;--cyan2:#1f7c76;--gold:#f2c66f;
-  --green:#8fdfab;--red:#ff8f8f;--max:1180px;--radius:20px;
+  --bg: #070809;
+  --bg-soft: #0c0f12;
+  --panel: rgba(17, 21, 27, 0.78);
+  --panel-strong: rgba(23, 29, 38, 0.92);
+  --line: rgba(255, 255, 255, 0.11);
+  --text: #f7f8fa;
+  --muted: #a8b0bd;
+  --dim: #747d8c;
+  --orange: #f7931a;
+  --cyan: #38d5ff;
+  --violet: #a78bfa;
+  --green: #5ee4a8;
+  min-height: 100vh;
   background:
-    radial-gradient(circle at 78% -12%,rgba(247,147,26,.17),transparent 31%),
-    radial-gradient(circle at -8% 30%,rgba(36,147,137,.14),transparent 28%),
-    linear-gradient(180deg,var(--bg),var(--bg2) 48%,var(--bg));
-  color:var(--text);
+    radial-gradient(circle at 12% 12%, rgba(247, 147, 26, 0.18), transparent 32rem),
+    radial-gradient(circle at 88% 8%, rgba(56, 213, 255, 0.16), transparent 30rem),
+    linear-gradient(180deg, #050607 0%, #090b0f 45%, #050607 100%);
+  color: var(--text);
 }
 
-.wrap{width:min(var(--max),calc(100% - 42px));margin-inline:auto}
-.announcement{border-bottom:1px solid rgba(255,255,255,.07);background:#0d1117;color:#cdd5de;font-size:13px}
-.announcement .wrap{min-height:38px;display:flex;align-items:center;justify-content:center;gap:10px;text-align:center}
-.announcement b{color:var(--orange2)}
-.announcement a{color:#fff;text-decoration:underline;text-underline-offset:4px}
-.nav{position:sticky;top:0;z-index:60;background:rgba(7,9,13,.84);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.08)}
-.navin{height:72px;display:flex;align-items:center;gap:24px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:860;letter-spacing:.01em;white-space:nowrap}
-.logo-mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,var(--orange),var(--orange2));display:grid;place-items:center;color:#181006;font-weight:950;box-shadow:0 8px 25px rgba(247,147,26,.25)}
-.logo span{color:#dfe6ee}.logo em{font-style:normal;color:var(--orange2)}
-.links{margin-left:auto;display:flex;align-items:center;gap:20px;color:#bbc5d0;font-size:13px}
-.links a:hover{color:#fff}
-.tools{display:flex;align-items:center;gap:9px}
-.menu-btn{display:none;border:1px solid var(--line);background:var(--panel);color:#fff;border-radius:11px;padding:9px 11px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:12px;border:1px solid var(--line);font-size:13px;font-weight:760;transition:.2s ease;background:rgba(255,255,255,.018);color:#e9eef4}
-.btn:hover{transform:translateY(-1px);border-color:#4a596a;background:rgba(255,255,255,.035)}
-.btn.primary{border:0;color:#171006;background:linear-gradient(135deg,var(--orange),var(--orange2));box-shadow:0 12px 35px rgba(247,147,26,.22)}
-.btn.cyan{border-color:#28645f;color:#dffdfa;background:rgba(50,181,170,.08)}
-.btn.small{padding:8px 12px;border-radius:10px;font-size:12px}
-.lang-btn{border:1px solid var(--line);background:var(--panel);color:#cbd4de;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:760;cursor:pointer}
-.lang-btn.active{border-color:#765322;background:linear-gradient(135deg,var(--orange),var(--orange2));color:#171006}
-.hero{padding:92px 0 76px;position:relative}
-.hero:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(to bottom,black,transparent 75%)}
-.hero-grid{position:relative;display:grid;grid-template-columns:1.08fr .92fr;gap:46px;align-items:center}
-.eyebrow,.kicker{font-size:11px;font-weight:850;letter-spacing:.18em;text-transform:uppercase;color:var(--orange2)}
-.hero h1{font-size:clamp(48px,6.5vw,78px);line-height:1.035;letter-spacing:-.05em;margin:18px 0 23px;max-width:800px}
-.hero h1 .accent{color:var(--orange2)}
-.hero .lead,.section .lead,.ctabox p{font-size:clamp(17px,1.8vw,20px);color:#b7c1cd;max-width:790px;margin:0}
-.actions,.cta-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:31px}
-.chip,.status{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:rgba(255,255,255,.018);color:#aab5c1;border-radius:999px;padding:7px 10px;font-size:11px;font-weight:720}
-.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cyan)}
-.stack-panel{position:relative;padding:24px;border-radius:26px;border:1px solid #2b3744;background:linear-gradient(145deg,rgba(20,27,36,.94),rgba(10,14,20,.95));box-shadow:0 30px 80px rgba(0,0,0,.38)}
-.stack-panel:before{content:"";position:absolute;inset:-1px;border-radius:26px;padding:1px;background:linear-gradient(135deg,rgba(247,147,26,.55),transparent 35%,rgba(87,216,203,.35));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
-.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;color:#cbd4de;font-size:12px}
-.live-dot{display:inline-flex;gap:7px;align-items:center;color:var(--green)}.live-dot:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 5px rgba(143,223,171,.08)}
-.flow-stack{display:grid;gap:10px}
-.flow-node{position:relative;padding:14px 15px;border:1px solid var(--line);border-radius:14px;background:#111820;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.flow-node strong{font-size:14px}.flow-node span{font-size:11px;color:var(--muted)}
-.flow-node.orange{border-color:#58401d;background:linear-gradient(90deg,rgba(247,147,26,.09),#111820)}
-.flow-node.cyan{border-color:#235e59;background:linear-gradient(90deg,rgba(87,216,203,.08),#111820)}
-.connector{height:13px;width:1px;background:linear-gradient(var(--line2),transparent);margin:auto}
-.app-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.app-pill{padding:10px 8px;border-radius:11px;border:1px solid var(--line);background:#0c1117;text-align:center;font-size:11px;color:#bcc6d1}
-.panel-note{margin-top:16px;padding:12px 14px;border-radius:12px;background:rgba(247,147,26,.065);border:1px solid rgba(247,147,26,.24);color:#d7c3a4;font-size:11px}
-.section{padding:88px 0;border-top:1px solid rgba(255,255,255,.065)}
-.section.alt{background:rgba(255,255,255,.012)}
-.section h2{font-size:clamp(34px,4.5vw,54px);line-height:1.12;letter-spacing:-.04em;margin:11px 0 17px;max-width:920px}
-.grid4,.architecture{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:38px}
-.stack-grid,.agent-grid,.roadmap{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:38px}
-.grid2,.open-grid,.economy-grid,.sustain-grid,.security-layout,.status-board{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:38px}
-.card{position:relative;padding:24px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(145deg,rgba(255,255,255,.037),rgba(255,255,255,.012));overflow:hidden}
-.card:hover{border-color:#3a4858}
-.card .num{color:var(--orange2);font-size:11px;font-weight:850;letter-spacing:.12em}
-.card h3{font-size:20px;line-height:1.25;margin:10px 0 9px}
-.card p{color:var(--muted);font-size:14px;margin:0}
-.card .icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(247,147,26,.09);border:1px solid rgba(247,147,26,.22);color:var(--orange2);font-weight:900;margin-bottom:17px}
-.principle-card{min-height:220px}
-.principle-card:after{content:"";position:absolute;width:110px;height:110px;border-radius:50%;right:-50px;bottom:-55px;background:radial-gradient(circle,rgba(247,147,26,.13),transparent 68%)}
-.quote-band{margin-top:34px;padding:23px 26px;border-left:3px solid var(--orange);background:linear-gradient(90deg,rgba(247,147,26,.08),transparent);border-radius:0 16px 16px 0;color:#dbe2ea;font-size:20px}
-.status-card{padding:25px;border:1px solid var(--line);border-radius:20px;background:var(--panel)}
-.status-card h3{margin:10px 0 14px;font-size:21px}
-.status.impl{color:var(--green);border-color:#315d41}.status.test{color:var(--cyan);border-color:#285c58}.status.dev{color:var(--orange2);border-color:#65491e}.status.design{color:var(--gold);border-color:#665630}.status.plan{color:#b3b9ff;border-color:#45476e}
-.tag-list{display:flex;flex-wrap:wrap;gap:8px}
-.tag-list span{font-size:12px;color:#c0cad5;padding:8px 10px;border-radius:10px;background:#171e27;border:1px solid #293544}
-.status-side{display:grid;gap:17px}
-.stack-card{min-height:216px}
-.stack-card .meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted2);margin-top:20px}
-.deploy-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:45px}
-.step{position:relative;padding:27px 21px;border-top:1px solid var(--line2)}
-.step:before{content:"";position:absolute;top:-5px;left:21px;width:10px;height:10px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 6px rgba(247,147,26,.08)}
-.step b{font-size:28px;color:#3d4957}.step h3{font-size:17px;margin:8px 0}.step p{font-size:13px;color:var(--muted);margin:0}
-.big-statement{padding:34px;border:1px solid #28504d;border-radius:24px;background:radial-gradient(circle at 90% 0,rgba(87,216,203,.12),transparent 35%),linear-gradient(145deg,#10191b,#10151c)}
-.big-statement h3{font-size:30px;line-height:1.2;margin:0 0 16px;letter-spacing:-.03em}.big-statement p{color:#aebbc7}
-.check-list,.economy-rules{display:grid;gap:10px}
-.check{display:flex;gap:12px;padding:15px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
-.check i{font-style:normal;color:var(--cyan);font-weight:900}.check span{font-size:13px;color:#c1cad4}
-.layer{padding:24px;border-radius:20px;border:1px solid var(--line);background:var(--panel);min-height:245px}
-.layer .label{font-size:10px;color:var(--orange2);font-weight:850;letter-spacing:.14em}.layer h3{font-size:21px;margin:10px 0}.layer p{font-size:13px;color:var(--muted)}
-.layer .proof{margin-top:20px;padding-top:13px;border-top:1px solid var(--line);font-size:11px;color:#7f8e9f}
-.security-quote{padding:35px;border:1px solid #2b5b56;border-radius:24px;background:linear-gradient(135deg,#101b1d,#10151c);font-size:25px;line-height:1.38;letter-spacing:-.02em}
-.security-quote small{display:block;font-size:12px;color:var(--cyan);margin-top:20px;letter-spacing:.08em;text-transform:uppercase}
-.evidence{padding:24px;border:1px solid var(--line);border-radius:24px;background:var(--panel)}
-.evidence-row{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px;color:#c5ced8}.evidence-row:last-child{border-bottom:0}.evidence-row b{color:var(--green)}
-.role-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:17px}
-.role-tab{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:#aeb9c5;border-radius:999px;padding:9px 13px;font-size:12px;font-weight:750}
-.role-tab.active{border-color:#765322;color:#171006;background:linear-gradient(135deg,var(--orange),var(--orange2))}
-.role-panel{display:grid;grid-template-columns:.82fr 1.18fr;gap:20px;padding:29px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(145deg,#111820,#0d1218)}
-.role-panel h3{font-size:29px;margin:0 0 11px}.role-panel p{color:var(--muted)}
-.role-benefits{display:grid;grid-template-columns:1fr 1fr;gap:10px}.role-benefit{padding:14px;border-radius:13px;border:1px solid var(--line);background:#11171e;font-size:12px;color:#c1cbd5}
-.flywheel{margin-top:38px;padding:28px;border:1px solid var(--line);border-radius:24px;background:var(--panel3);overflow:auto}
-.flywheel-row{min-width:920px;display:grid;grid-template-columns:repeat(11,1fr);align-items:center;gap:9px;text-align:center}.wheel-node{padding:15px 10px;border-radius:13px;border:1px solid var(--line);background:#141b23;font-size:12px;font-weight:750}.wheel-arrow{color:#586677;font-size:20px}.wheel-node.hot{border-color:#64491f;background:rgba(247,147,26,.07)}
-.economy-flow{padding:28px;border-radius:24px;border:1px solid #5a461f;background:radial-gradient(circle at 90% 0,rgba(242,198,111,.13),transparent 35%),var(--panel)}
-.economy-flow h3{font-size:25px;margin:0 0 20px}.fee-line{display:grid;grid-template-columns:1fr 28px 1fr;gap:10px;align-items:center;margin:12px 0}.fee-box{padding:15px;border:1px solid var(--line);border-radius:13px;background:#111820;font-size:12px}.fee-arrow{text-align:center;color:var(--gold)}
-.node-cards{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:17px}.node-card{padding:17px;border-radius:15px;border:1px solid var(--line);background:#0e141b}.node-card h4{margin:0 0 7px}.node-card p{font-size:12px;color:var(--muted);margin:0}
-.rule{padding:16px 17px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:13px;color:#c4cdd7}.rule strong{display:block;color:#fff;margin-bottom:4px}.rule.warn{border-color:#665630;background:rgba(242,198,111,.055)}
-.agent-card{min-height:270px}.agent-card ul,.road-card ul{padding-left:18px;color:var(--muted);font-size:13px}.agent-card li,.road-card li{margin-bottom:7px}
-.sustain-grid{grid-template-columns:.9fr 1.1fr}
-.sustain-copy{padding:32px;border:1px solid #544322;border-radius:24px;background:radial-gradient(circle at 0 100%,rgba(247,147,26,.10),transparent 35%),var(--panel)}.sustain-copy h3{font-size:28px;margin:0 0 14px}.sustain-copy p{color:var(--muted)}
-.sponsor-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sponsor{padding:17px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}.sponsor h4{margin:0 0 5px}.sponsor p{font-size:12px;color:var(--muted);margin:0}
-.road-card{min-height:330px}.road-card h3{font-size:23px}
-.cta{padding:92px 0}
-.ctabox{position:relative;padding:55px;border-radius:28px;border:1px solid #654b20;background:radial-gradient(circle at 92% 0,rgba(247,147,26,.25),transparent 35%),radial-gradient(circle at 0 100%,rgba(87,216,203,.10),transparent 31%),linear-gradient(145deg,#16130f,#10161d);overflow:hidden}
-.ctabox h2{font-size:clamp(38px,5vw,62px);line-height:1.06;letter-spacing:-.045em;max-width:900px;margin:10px 0 18px}
-.footer{padding:48px 0 35px;border-top:1px solid var(--line);background:#080b0f}.foot-top{display:grid;grid-template-columns:1.3fr repeat(3,.7fr);gap:30px}.foot-title{font-size:12px;color:#d7dee6;font-weight:800;margin-bottom:11px}.foot-links{display:grid;gap:7px;color:var(--muted);font-size:12px}.foot-links a:hover{color:#fff}.foot-note{margin-top:34px;padding-top:22px;border-top:1px solid var(--line);color:#697787;font-size:11px;max-width:1000px}
-.foot-brand{color:var(--muted);font-size:13px;max-width:360px;margin-top:12px}
-.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}.reveal.visible{opacity:1;transform:none}
-
-@media(max-width:1020px){
-  .links{display:none}
-  .tools{margin-left:auto}
-  .menu-btn{display:inline-flex}
-  .hero-grid,.status-board,.open-grid,.security-layout,.economy-grid,.sustain-grid{grid-template-columns:1fr}
-  .hero-grid{gap:36px}.grid4,.architecture{grid-template-columns:1fr 1fr}.stack-grid,.agent-grid,.roadmap{grid-template-columns:1fr 1fr}.role-panel{grid-template-columns:1fr}.foot-top{grid-template-columns:1fr 1fr}.stack-panel{max-width:700px}
-  .nav.open .links{display:flex;position:absolute;left:21px;right:21px;top:72px;flex-direction:column;align-items:stretch;gap:0;padding:12px;border:1px solid var(--line);border-radius:16px;background:#0d1218}
-  .nav.open .links a{padding:11px 12px;border-bottom:1px solid var(--line)}
-  .nav.open .links a:last-child{border:0}
+.wrap {
+  width: min(1180px, calc(100% - 40px));
+  margin: 0 auto;
 }
 
-@media(max-width:700px){
-  .wrap{width:min(var(--max),calc(100% - 24px))}
-  .announcement .wrap{padding:8px 0}
-  .tools .docs-btn{display:none}
-  .hero{padding:68px 0 58px}
-  .hero h1{font-size:43px}
-  .grid4,.stack-grid,.architecture,.agent-grid,.roadmap,.node-cards,.sponsor-grid,.role-benefits{grid-template-columns:1fr}
-  .deploy-steps{grid-template-columns:1fr 1fr}
-  .section{padding:68px 0}
-  .section h2{font-size:36px}
-  .ctabox{padding:35px 24px}
-  .foot-top{grid-template-columns:1fr}
-  .stack-panel{padding:18px}
-  .app-grid{grid-template-columns:1fr 1fr}
-  .status-card{padding:21px}
-  .role-panel{padding:22px}
+.announcement {
+  border-bottom: 1px solid var(--line);
+  background: rgba(247, 147, 26, 0.08);
+  color: #ffe1b2;
+  font-size: 14px;
 }
 
-@media(max-width:460px){
-  .deploy-steps{grid-template-columns:1fr}
-  .logo>span:not(.logo-mark){display:none}
-  .btn{width:100%}
-  .actions .btn,.cta-actions .btn{width:100%}
-  .menu-btn{width:auto}
-  .tools .primary{display:none}
+.announcement-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 42px;
+  text-align: center;
+  flex-wrap: wrap;
+}
+
+.announcement a {
+  color: #fff;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.pill,
+.status {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pill {
+  color: #111;
+  background: var(--orange);
+  border-color: var(--orange);
+}
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(7, 8, 9, 0.82);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(20px);
+}
+
+.nav-inner {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  text-decoration: none;
+  min-width: max-content;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-grid;
+  place-items: center;
+  color: #111;
+  background: linear-gradient(135deg, #ffb24a, var(--orange));
+  font-weight: 900;
+  box-shadow: 0 10px 30px rgba(247, 147, 26, 0.25);
+}
+
+.brand strong,
+.brand small {
+  display: block;
+  line-height: 1.1;
+}
+
+.brand small {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.nav-links a,
+.footer a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.nav-links a:hover,
+.footer a:hover {
+  color: var(--text);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lang-btn,
+.menu-btn {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  min-width: 36px;
+  height: 36px;
+  cursor: pointer;
+}
+
+.lang-btn.active {
+  color: #111;
+  background: var(--text);
+}
+
+.menu-btn {
+  display: none;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 800;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.btn.small {
+  min-height: 36px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+
+.btn.primary {
+  color: #111;
+  background: linear-gradient(135deg, #ffbd5a, var(--orange));
+  border-color: rgba(247, 147, 26, 0.85);
+}
+
+.btn.cyan {
+  color: #031014;
+  background: linear-gradient(135deg, #8ae8ff, var(--cyan));
+  border-color: rgba(56, 213, 255, 0.8);
+}
+
+.btn.ghost {
+  background: transparent;
+}
+
+.hero {
+  padding: 98px 0 82px;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+  gap: 56px;
+  align-items: center;
+}
+
+.eyebrow,
+.kicker {
+  color: var(--orange);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(48px, 7vw, 86px);
+  line-height: 0.95;
+  letter-spacing: -0.07em;
+  text-wrap: balance;
+}
+
+h1 span {
+  display: block;
+  color: transparent;
+  background: linear-gradient(135deg, #fff 0%, #ffbd5a 44%, #38d5ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+h2 {
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+h3 {
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.lead,
+.section-head p,
+.docs-panel p,
+.cta-box p {
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.8;
+}
+
+.hero .lead {
+  margin-top: 24px;
+  max-width: 720px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+}
+
+.actions.center {
+  justify-content: center;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.chips span,
+.service-grid span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.network-card,
+.card,
+.role-panel,
+.docs-panel,
+.cta-box,
+.arch-layer,
+.road-item {
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.035));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.25);
+}
+
+.network-card {
+  border-radius: 30px;
+  padding: 24px;
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.panel-head b {
+  color: var(--green);
+}
+
+.stack-flow {
+  display: grid;
+  gap: 12px;
+}
+
+.flow-layer {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.flow-layer strong {
+  font-size: 17px;
+}
+
+.flow-layer p {
+  color: var(--muted);
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.flow-layer > span {
+  align-self: start;
+  color: var(--dim);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+
+.flow-layer.orange {
+  border-color: rgba(247, 147, 26, 0.35);
+}
+
+.flow-layer.cyan {
+  border-color: rgba(56, 213, 255, 0.3);
+}
+
+.flow-layer.violet {
+  border-color: rgba(167, 139, 250, 0.35);
+}
+
+.service-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.panel-note {
+  color: var(--muted);
+  line-height: 1.7;
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.section {
+  padding: 90px 0;
+}
+
+.section.alt {
+  background: rgba(255, 255, 255, 0.025);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 56px;
+  align-items: start;
+}
+
+.quote {
+  margin-top: 28px;
+  padding: 24px;
+  border-left: 4px solid var(--orange);
+  background: rgba(247, 147, 26, 0.08);
+  color: #ffe1b2;
+  line-height: 1.75;
+  border-radius: 0 18px 18px 0;
+}
+
+.section-head {
+  max-width: 780px;
+  margin-bottom: 34px;
+}
+
+.section-head.wide {
+  max-width: 900px;
+}
+
+.section-head p {
+  margin-top: 18px;
+}
+
+.grid {
+  display: grid;
+  gap: 18px;
+}
+
+.grid.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.grid.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.card {
+  border-radius: 24px;
+  padding: 24px;
+  min-height: 250px;
+}
+
+.card p,
+.card li,
+.arch-layer p,
+.road-item p,
+.role-panel p {
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.card h3 {
+  margin: 16px 0 12px;
+}
+
+.card-no,
+.icon {
+  color: var(--orange);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.icon {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  border: 1px solid rgba(247, 147, 26, 0.45);
+  background: rgba(247, 147, 26, 0.1);
+  letter-spacing: 0;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.status.impl {
+  color: var(--green);
+  border-color: rgba(94, 228, 168, 0.35);
+  background: rgba(94, 228, 168, 0.08);
+}
+
+.status.test {
+  color: var(--cyan);
+  border-color: rgba(56, 213, 255, 0.35);
+  background: rgba(56, 213, 255, 0.08);
+}
+
+.status.dev {
+  color: #ffcf8a;
+  border-color: rgba(247, 147, 26, 0.35);
+  background: rgba(247, 147, 26, 0.08);
+}
+
+.status.design,
+.status.rd {
+  color: var(--violet);
+  border-color: rgba(167, 139, 250, 0.35);
+  background: rgba(167, 139, 250, 0.08);
+}
+
+.architecture {
+  display: grid;
+  gap: 14px;
+}
+
+.arch-layer {
+  display: grid;
+  grid-template-columns: 150px 220px 1fr 220px;
+  gap: 22px;
+  align-items: center;
+  border-radius: 22px;
+  padding: 22px;
+}
+
+.arch-label {
+  color: var(--orange);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.arch-layer span {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.check-list {
+  display: grid;
+  gap: 12px;
+}
+
+.check-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.check-row b {
+  color: var(--green);
+}
+
+.ai-card ul {
+  padding-left: 18px;
+  margin: 16px 0 0;
+}
+
+.role-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 20px;
+}
+
+.role-tabs {
+  display: grid;
+  gap: 10px;
+}
+
+.role-tab {
+  text-align: left;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.045);
+  border-radius: 16px;
+  padding: 15px 16px;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.role-tab.active {
+  color: #111;
+  background: var(--orange);
+  border-color: var(--orange);
+}
+
+.role-panel {
+  border-radius: 24px;
+  padding: 30px;
+}
+
+.role-panel h3 {
+  font-size: 30px;
+  margin: 18px 0 14px;
+}
+
+.role-benefits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.role-benefits div {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.roadmap {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.road-item {
+  border-radius: 22px;
+  padding: 22px;
+}
+
+.road-item h3 {
+  margin: 16px 0 12px;
+}
+
+.docs-panel {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 32px;
+  border-radius: 30px;
+  padding: 32px;
+}
+
+.doc-links {
+  display: grid;
+  gap: 12px;
+}
+
+.doc-links a {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.doc-links strong {
+  color: var(--text);
+}
+
+.doc-links span {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.cta {
+  padding: 96px 0 110px;
+}
+
+.cta-box {
+  text-align: center;
+  border-radius: 34px;
+  padding: 56px 32px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(247, 147, 26, 0.22), transparent 28rem),
+    linear-gradient(180deg, rgba(255,255,255,0.075), rgba(255,255,255,0.035));
+}
+
+.cta-box p {
+  max-width: 780px;
+  margin: 18px auto 0;
+}
+
+.footer {
+  border-top: 1px solid var(--line);
+  padding: 42px 0;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr 0.7fr;
+  gap: 32px;
+}
+
+.footer p {
+  color: var(--muted);
+  margin-top: 16px;
+  max-width: 440px;
+}
+
+.footer h4 {
+  margin: 0 0 14px;
+}
+
+.footer a {
+  display: block;
+  margin: 9px 0;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 1024px) {
+  .hero-grid,
+  .two-col,
+  .docs-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .grid.four,
+  .grid.three,
+  .roadmap {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .arch-layer {
+    grid-template-columns: 1fr;
+  }
+
+  .role-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .role-tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav.open .nav-links {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    top: 72px;
+    display: grid;
+    gap: 6px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: rgba(7, 8, 9, 0.96);
+  }
+
+  .nav.open .nav-links a {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  .wrap {
+    width: min(100% - 28px, 1180px);
+  }
+
+  .hero {
+    padding: 70px 0 58px;
+  }
+
+  h1 {
+    font-size: 46px;
+  }
+
+  .section {
+    padding: 64px 0;
+  }
+
+  .grid.four,
+  .grid.three,
+  .roadmap,
+  .role-benefits,
+  .footer-grid,
+  .role-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .nav-actions .btn.primary,
+  .nav-actions .btn.ghost {
+    display: none;
+  }
+
+  .network-card,
+  .docs-panel,
+  .cta-box {
+    padding: 22px;
+    border-radius: 24px;
+  }
 }
 </style>
