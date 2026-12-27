@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="xap-wallet-sha256" content="XAP_WASM_SHA256" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
-    <title>SAT20 · XAP 双钱包体验室</title>
+    <title>XAP Demo · SAT20</title>
     <link rel="stylesheet" href="/demo.css" />
     <script defer src="/wasm_exec.js"></script>
     <script defer src="/app.js"></script>
@@ -55,25 +55,25 @@
             />
           </g>
         </svg>
-        <em>体验室</em>
+        <em>Demo</em>
       </div>
       <div class="bar">
-        <button id="desk" class="tab active">双钱包</button
-        ><button id="book" class="tab">区块浏览器</button>
+        <button id="desk" class="tab active">Wallets</button
+        ><button id="book" class="tab">Explorer</button>
       </div>
-      <span class="pill mock">演示网络</span>
+      <span class="pill mock">Regtest</span>
     </header>
     <main>
       <div class="row title">
         <div>
-          <h1 id="title">XAP 跨链资产协议</h1>
+          <h1 id="title">XAP cross-chain assets</h1>
           <p>
-            用 XAP 发行的资产，可以在比特币、以太坊、BnB（开发中）和聪网之间流通。<br />
-            转账时，T 模式公开金额，C
-            模式隐藏金额。两种模式都公开资产名称和收付款地址。
+            Move XAP assets between Bitcoin, Ethereum and SatoshiNet. BNB Chain support is in development.<br />
+            T shows transfer amounts. C hides them. Both show the asset name and both addresses.<br />
+            XAP fees are paid in sat (satoshis).
           </p>
         </div>
-        <div id="health" class="pill">正在连接…</div>
+        <div id="health" class="pill">Connecting…</div>
       </div>
       <div id="tips" class="chips"></div>
       <div id="message" role="status"></div>
@@ -85,11 +85,11 @@
             <div id="walletProgress" class="progress" role="status"></div>
             <div class="card feed">
               <div class="bar">
-                <h2>钱包活动</h2>
-                <button id="reload" disabled>刷新余额 ↻</button>
+                <h2>Wallet activity</h2>
+                <button id="reload" disabled>Refresh balances ↻</button>
               </div>
               <div id="activity" class="zero">
-                解锁后查看已确认收付和跨链进度
+                Unlock your wallets to see payments and cross-chain progress.
               </div>
             </div>
             <div id="water" class="card" hidden></div>
@@ -99,27 +99,27 @@
       </div>
       <section id="explorer" class="card book" hidden>
         <div class="bar">
-          <nav aria-label="浏览方式" id="browse">
-            <button class="tab active" id="assetsTab" aria-pressed="true">资产交易</button>
-            <button class="tab" id="blocksTab" aria-pressed="false">链上区块</button>
+          <nav aria-label="Explore by" id="browse">
+            <button class="tab active" id="assetsTab" aria-pressed="true">Asset transactions</button>
+            <button class="tab" id="blocksTab" aria-pressed="false">Blocks</button>
           </nav>
-          <button id="latest">刷新 ↻</button>
+          <button id="latest">Refresh ↻</button>
         </div>
         <form class="lookup" id="search">
-          <select id="net" aria-label="选择网络"></select>
+          <select id="net" aria-label="Select network"></select>
           <input
             id="lookup"
-            placeholder="资产简称、地址、交易 ID，或选择网络后输入区块高度"
-            aria-label="搜索"
-          /><button class="primary">查询</button>
+            placeholder="Ticker, address, transaction ID or block height by network"
+            aria-label="Search"
+          /><button class="primary">Search</button>
         </form>
         <div id="queryState" class="progress" role="status"></div>
         <div id="results"></div>
         <div class="bar" id="pages"></div>
       </section>
       <div class="foot">
-        <span>测试资产没有真实价值。请勿向演示地址发送真实资产。</span
-        ><button id="lock" hidden>锁定两个钱包</button>
+        <span>Test assets have no real value. Never send real funds to demo addresses.</span
+        ><button id="lock" hidden>Lock both wallets</button>
       </div>
     </main>
     <div id="working" role="status" aria-live="polite" aria-atomic="true" hidden></div>

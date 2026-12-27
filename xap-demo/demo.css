@@ -6,9 +6,7 @@ body {
   background: #f5f6f2;
   color: #132d29;
   font:
-    14px/1.55 -apple-system,
-    "PingFang SC",
-    "Microsoft Yahei",
+    14px/1.55 system-ui,
     sans-serif;
   --green: #086853;
   --muted: #63726f;
@@ -866,6 +864,15 @@ button.outline {
 .wallet {
   min-width: 0;
 }
+.wallet .account {
+  flex-wrap: wrap;
+}
+.wallet .line,
+.wallet .cols {
+  grid-template-columns: minmax(max-content, 1.4fr) repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
 .pair .big {
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
@@ -1051,9 +1058,6 @@ button:disabled {
   .wallet .big {
     font-size: 21px;
   }
-  .account {
-    flex-wrap: wrap;
-  }
   .account button {
     padding: 0;
   }
@@ -1077,6 +1081,27 @@ button:disabled {
 }
 
 /* The explorer shares the wallet's cards, tags and network selector. */
+@media (max-width: 520px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+  .wallet .summary {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .rec {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .rec > span:nth-child(2) {
+    text-align: right;
+  }
+  .foot {
+    flex-wrap: wrap;
+  }
+}
 #browse,
 .book > .bar:first-child,
 .subnav,

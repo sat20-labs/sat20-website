@@ -43,7 +43,7 @@ async function accept() {
         for (const row of document.querySelectorAll(
           "#water p, #activity .rec",
         )) {
-          if (/执行失败|待核实/.test(row.innerText)) throw Error(row.innerText);
+          if (/Failed|Unverified/.test(row.innerText)) throw Error(row.innerText);
         }
         const form = $("#action");
         if (
@@ -56,18 +56,18 @@ async function accept() {
         if (!$(want.selector || '#action [data-do="preview"]')) return false;
         if (want.submitted)
           return (
-            !$("dialog[open]") && $("#message").innerText.includes("已提交")
+            !$("dialog[open]") && $("#message").innerText.includes("Submitted")
           );
         if (
           want.ticker &&
           ($("#ticker")?.value !== want.ticker ||
             !$("#action .hint")?.innerText.startsWith(
-              want.ticker + " (" + want.mode + ") · 每批",
+              want.ticker + " (" + want.mode + ") · Batch",
             ))
         )
           return false;
         if (want.funded)
-          return $("#water").innerText.split("已生效").length === 11;
+          return $("#water").innerText.split("Settled").length === 11;
         if (want.balance) {
           const [i, j, t, c] = want.balance;
           const cells = document
@@ -134,22 +134,26 @@ async function accept() {
   async function pay(label) {
     await ready();
     const prev = await p.locator("#message").textContent();
-    assert.equal(await button("preview").innerText(), "预览" + label);
+    assert.equal(await button("preview").innerText(), "Preview " + label);
     await button("preview").click();
     await ready({ selector: 'dialog[open] [data-do="sign"]' }, 150000);
     assert.equal(
       await p.locator("dialog[open] h2").innerText(),
-      "确认" + label,
+      "Confirm " + label,
     );
+    const protocol = await p.locator("dialog[open] .row").filter({
+      hasText: "Protocol fee",
+    }).innerText();
+    assert.match(protocol, /\d+ sat$/, protocol);
     const btc = await p.evaluate(() => {
       if (pending.d.Source !== nets[0]) return null;
       return { mode: pending.d.Mode, action: pending.d.Action };
     });
     if (btc) {
       const line = await p.locator("dialog[open] .row").filter({
-        hasText: "网络费",
+        hasText: "Network fee",
       }).innerText();
-      const match = /网络费(上限)?\s*(\d+) sat（(\d+) sat\/vB）/.exec(line);
+      const match = /Network fee( limit)?\s*(\d+) sat \((\d+) sat\/vB\)/.exec(line);
       assert(match, line);
       const limit = btc.mode === "C" && btc.action === "mint";
       assert.equal(Boolean(match[1]), limit);
@@ -187,7 +191,7 @@ async function accept() {
     }
   }
   async function send(who, from, to, n) {
-    assert.equal(await button("send").innerText(), "转账");
+    assert.equal(await button("send").innerText(), "Transfer");
     await tab("send");
     await sender(who);
     assert.equal(await p.inputValue("#target"), String(1 - who));
@@ -197,17 +201,17 @@ async function accept() {
     if (from === 0 && to === 0) {
       const submitted = broadcasts;
       const before = await p.evaluate(() => history.length);
-      assert.equal(await button("convert").innerText(), "模式转换 · 开发中");
+      assert.equal(await button("convert").innerText(), "Mode conversion · Coming soon");
       await button("convert").click();
       await ready();
-      assert.match(await p.locator("#message").innerText(), /模式转换开发中/);
+      assert.match(await p.locator("#message").innerText(), /Mode conversion is in development/);
       assert.equal(await p.locator("dialog[open]").count(), 0);
       assert.equal(await button("sign").isVisible(), false);
       assert.equal(await p.evaluate(() => pending == null), true);
       assert.equal(await p.evaluate(() => history.length), before);
       assert.equal(broadcasts, submitted);
     }
-    await pay("转账");
+    await pay("Transfer");
   }
   async function inspect(q) {
     const res = await p.request.get(host + "/demo/explore?q=" + q);
@@ -217,10 +221,10 @@ async function accept() {
   async function publicTransfers() {
     await tab("deploy");
     await p.fill("#draft", code);
-    await pay("部署");
+    await pay("Deploy");
     await ready({ ticker: code, mode: "T" }, balanceTimeout);
     await tab("mint");
-    await pay("铸造");
+    await pay("Mint");
     await balance(0, 0, 1000, 0);
     stage("T mint settled");
     await send(0, 0, 0, 300);
@@ -255,6 +259,7 @@ async function accept() {
   }
   try {
     await p.goto(host);
+    assert.equal(await p.locator("html").getAttribute("lang"), "en");
     await unlock();
     stage("wallets created");
     await claim();
@@ -268,7 +273,7 @@ async function accept() {
     await button("democ").click();
     await ready({ ticker: "democ", mode: "C" }, balanceTimeout);
     await sender(0);
-    await pay("铸造");
+    await pay("Mint");
     await balance(0, 0, 0, 1000);
     stage("C mint settled");
     await send(0, 0, 0, 35);
@@ -286,10 +291,20 @@ async function accept() {
     await ready({ selector: "#open" }, 90000, guest);
     await guest.click("#book");
     await ready({ selector: "#book.active" }, 90000, guest);
+    await guest.fill("#lookup", "sat");
+    await guest.press("#lookup", "Enter");
+    await guest.locator("#results .rec").filter({ hasText: "sat (T)" }).first().waitFor();
+    assert.doesNotMatch(await guest.innerText("body"), /xap::|\p{Script=Han}/u);
     await guest.fill("#lookup", "democ");
     await guest.press("#lookup", "Enter");
     await ready({ selector: '#results [data-do="termsdemoc"]' }, 90000, guest);
-    await guest.getByText("金额隐藏", { exact: true }).first().waitFor();
+    await guest.getByText("Amount hidden", { exact: true }).first().waitFor();
+    await guest.locator("#results .rec").filter({ hasText: "Amount hidden" }).first().click();
+    const fee = guest.locator("dialog .virtual .legHead").filter({
+      has: guest.getByText("Protocol fee", { exact: true }),
+    });
+    assert.match(await fee.locator("b").innerText(), /^\d+ sat$/);
+    await guest.keyboard.press("Escape");
     const privateRows = (await inspect("democ")).filter(
       (r) => r.Kind === "transfer" && r.Mode === "C",
     );
