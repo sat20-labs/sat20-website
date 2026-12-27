@@ -1,0 +1,303 @@
+// Run against the dedicated loopback demo using the existing PWA dependency.
+const {
+  chromium,
+} = require("../../sat20wallet_dev/pwa/node_modules/playwright");
+const { randomBytes } = require("node:crypto");
+const assert = require("node:assert/strict");
+const host = "http://127.0.0.1:18480";
+const balanceTimeout = 240000;
+async function accept() {
+  const [only] = process.argv.slice(2);
+  if (
+    process.argv.length > 3 ||
+    (only !== undefined && !["--c", "--t"].includes(only))
+  )
+    throw Error("usage: node accept.cjs [--c | --t]");
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const p = await browser.newPage();
+  p.setDefaultTimeout(90000);
+  const code = "a" + randomBytes(4).toString("hex"),
+    pass = randomBytes(20).toString("hex");
+  const button = (op) => p.locator('[data-do="' + op + '"]').first();
+  const stage = (msg) => console.log(new Date().toISOString(), msg);
+  let broadcasts = 0;
+  p.on("request", (r) => {
+    if (r.url() === host + "/v1/xap/broadcast" && r.method() === "POST")
+      broadcasts++;
+  });
+  p.on("pageerror", (e) => console.log("page error", e.message.slice(0, 160)));
+  p.on("console", (m) => {
+    if (m.type() === "error") console.log("browser", m.text().slice(0, 160));
+  });
+  p.on("response", (r) => {
+    if (!r.ok())
+      console.log("http", r.status(), new URL(r.url()).pathname.slice(0, 52));
+  });
+  // render() can replace the form before run() and the balance read finish.
+  async function ready(want = {}, timeout = 90000, page = p) {
+    const done = await page.waitForFunction(
+      (want) => {
+        const $ = (s) => document.querySelector(s);
+        const warning = $("#message.warn");
+        if (warning) throw Error(warning.innerText);
+        for (const row of document.querySelectorAll(
+          "#water p, #activity .rec",
+        )) {
+          if (/执行失败|待核实/.test(row.innerText)) throw Error(row.innerText);
+        }
+        const form = $("#action");
+        if (
+          !form ||
+          form.inert ||
+          form.hasAttribute("aria-busy") ||
+          (typeof reading !== "undefined" && reading)
+        )
+          return false;
+        if (!$(want.selector || '#action [data-do="preview"]')) return false;
+        if (want.submitted)
+          return (
+            !$("dialog[open]") && $("#message").innerText.includes("已提交")
+          );
+        if (
+          want.ticker &&
+          ($("#ticker")?.value !== want.ticker ||
+            !$("#action .hint")?.innerText.startsWith(want.mode + " · 每批"))
+        )
+          return false;
+        if (want.funded)
+          return $("#water").innerText.split("已生效").length === 11;
+        if (want.balance) {
+          const [i, j, t, c] = want.balance;
+          const cells = document
+            .querySelectorAll(".wallet")
+            [i]?.querySelectorAll(".line")
+            [j]?.querySelectorAll("b");
+          return (
+            cells?.[0]?.innerText === String(t) &&
+            cells?.[1]?.innerText === String(c)
+          );
+        }
+        return true;
+      },
+      want,
+      { timeout },
+    );
+    await done.dispose();
+  }
+  async function unlock() {
+    await ready({ selector: "#open" });
+    await p.fill("#pass", pass).catch(() => {
+      throw Error("Could not fill the wallet passphrase");
+    });
+    await p.click("#open");
+    await ready({}, balanceTimeout);
+  }
+  async function claim() {
+    const receipts = [];
+    const collect = (r) => {
+      if (r.url() === host + "/demo/claim" && r.request().method() === "POST")
+        receipts.push(r);
+    };
+    p.on("response", collect);
+    try {
+      await button("claim").click();
+      await ready();
+    } finally {
+      p.off("response", collect);
+    }
+    assert.equal(receipts.length, 2, "expected two /demo/claim responses");
+    for (const [i, r] of receipts.entries()) {
+      assert.equal(r.status(), 200, "claim " + (i + 1) + " HTTP " + r.status());
+      assert.equal(
+        (await r.json()).accepted,
+        true,
+        "claim " + (i + 1) + " not accepted",
+      );
+    }
+    stage("both claims accepted");
+    await ready({ funded: true }, 180000);
+  }
+  async function tab(op) {
+    await button(op).click();
+    await ready({ selector: '#action [data-do="' + op + '"].selected' });
+  }
+  async function sender(who) {
+    const value = String(who);
+    if ((await p.inputValue("#sender")) !== value)
+      await p.selectOption("#sender", value);
+    await ready();
+    assert.equal(await p.inputValue("#sender"), value);
+  }
+  async function pay(label) {
+    await ready();
+    const prev = await p.locator("#message").textContent();
+    assert.equal(await button("preview").innerText(), "预览" + label);
+    await button("preview").click();
+    await ready({ selector: 'dialog[open] [data-do="sign"]' }, 150000);
+    assert.equal(
+      await p.locator("dialog[open] h2").innerText(),
+      "确认" + label,
+    );
+    await button("sign").click();
+    await ready({ submitted: true }, 150000);
+    assert.notEqual(await p.locator("#message").textContent(), prev);
+  }
+  async function balance(i, j, t, c) {
+    const card = p
+      .locator(".wallet")
+      .nth(i)
+      .locator(".line")
+      .nth(j)
+      .locator("b");
+    await ready({ balance: [i, j, t, c] }, balanceTimeout);
+    assert.deepEqual(await card.allTextContents(), [String(t), String(c)]);
+  }
+  async function send(who, from, to, n) {
+    assert.equal(await button("send").innerText(), "转账");
+    await tab("send");
+    await sender(who);
+    assert.equal(await p.inputValue("#target"), String(1 - who));
+    await p.selectOption("#src", String(from));
+    await p.selectOption("#dst", String(to));
+    await p.fill("#amount", String(n));
+    if (from === 0 && to === 0) {
+      const submitted = broadcasts;
+      const before = await p.evaluate(() => history.length);
+      assert.equal(await button("convert").innerText(), "模式转换 · 开发中");
+      await button("convert").click();
+      await ready();
+      assert.match(await p.locator("#message").innerText(), /模式转换开发中/);
+      assert.equal(await p.locator("dialog[open]").count(), 0);
+      assert.equal(await button("sign").isVisible(), false);
+      assert.equal(await p.evaluate(() => pending == null), true);
+      assert.equal(await p.evaluate(() => history.length), before);
+      assert.equal(broadcasts, submitted);
+    }
+    await pay("转账");
+  }
+  async function inspect(q) {
+    const res = await p.request.get(host + "/demo/explore?q=" + q);
+    assert(res.ok());
+    return (await res.json()).rows;
+  }
+  async function publicTransfers() {
+    await tab("deploy");
+    await p.fill("#draft", code);
+    await pay("部署");
+    await ready({ ticker: code, mode: "T" }, balanceTimeout);
+    await tab("mint");
+    await pay("铸造");
+    await balance(0, 0, 1000, 0);
+    stage("T mint settled");
+    await send(0, 0, 0, 300);
+    await balance(1, 0, 300, 0);
+    await balance(0, 0, 700, 0);
+    assert(
+      (await inspect(code)).some(
+        (r) => r.Value === "300" && r.Kind === "transfer" && r.From && r.To,
+      ),
+    );
+    await send(1, 0, 1, 100);
+    await balance(0, 1, 100, 0);
+    stage("native registration settled");
+    await send(0, 1, 2, 40);
+    await balance(1, 2, 40, 0);
+    await send(0, 0, 2, 30);
+    // Reopen during registration. No wallet is needed for the background
+    // relay and reopening must not repeat the signed host transaction.
+    const submitted = broadcasts;
+    await p.reload();
+    await unlock();
+    await balance(1, 2, 70, 0);
+    assert.equal(broadcasts, submitted);
+    assert.equal(
+      (await inspect(code)).filter((r) => r.Kind === "transfer" && r.Value === "30").length,
+      1,
+    );
+    stage("direct and native ETH arrivals settled");
+    await send(1, 2, 0, 10);
+    await balance(0, 0, 680, 0);
+    stage("ETH return to BTC settled");
+  }
+  try {
+    await p.goto(host);
+    await unlock();
+    stage("wallets created");
+    await claim();
+    stage("funded");
+    if (only !== "--c") await publicTransfers();
+    if (only === "--t") {
+      stage("PASS T transfers");
+      return;
+    }
+    await tab("mint");
+    await button("democ").click();
+    await ready({ ticker: "democ", mode: "C" }, balanceTimeout);
+    await sender(0);
+    await pay("铸造");
+    await balance(0, 0, 0, 1000);
+    stage("C mint settled");
+    await send(0, 0, 0, 35);
+    await balance(1, 0, 0, 35);
+    await send(1, 0, 1, 15);
+    await balance(0, 1, 0, 15);
+    stage("C transfer to native settled");
+    await p.reload();
+    await unlock();
+    await ready({ ticker: "democ", mode: "C" }, balanceTimeout);
+    await balance(0, 0, 0, 965);
+    await balance(1, 0, 0, 20);
+    const guest = await browser.newPage();
+    await guest.goto(host);
+    await ready({ selector: "#open" }, 90000, guest);
+    await guest.click("#book");
+    await ready({ selector: "#book.active" }, 90000, guest);
+    await guest.fill("#lookup", "democ");
+    await guest.press("#lookup", "Enter");
+    await ready({ selector: '#results [data-do="termsdemoc"]' }, 90000, guest);
+    await guest.getByText("金额隐藏", { exact: true }).first().waitFor();
+    const privateRows = (await inspect("democ")).filter(
+      (r) => r.Kind === "transfer" && r.Mode === "C",
+    );
+    assert(
+      privateRows.length >= 2 && privateRows.every((r) => !("Value" in r)),
+    );
+    stage("PASS wallet recovery and public privacy");
+  } catch (e) {
+    console.log(
+      "state",
+      await p
+        .evaluate(() => ({
+          health: document.getElementById("health")?.innerText,
+          tab: document.querySelector("#action .selected")?.dataset.do,
+          busy: document.getElementById("action")?.inert,
+          reading: typeof reading !== "undefined" && reading,
+          funding: document.getElementById("water")?.innerText,
+          dialog: document.querySelector("dialog[open] h2")?.innerText,
+        }))
+        .catch(() => "unavailable"),
+    );
+    console.log(
+      "message",
+      (
+        await p
+          .locator("#message")
+          .textContent({ timeout: 500 })
+          .catch(() => "")
+      )?.slice(0, 200),
+    );
+    console.log(
+      "wallets",
+      (await p.locator(".wallet").allTextContents()).map((x) =>
+        x.slice(0, 160),
+      ),
+    );
+    throw e;
+  } finally {
+    await browser.close();
+  }
+}
+accept().catch((e) => {
+  console.error(e.message);
+  process.exitCode = 1;
+});
