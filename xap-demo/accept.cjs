@@ -61,7 +61,9 @@ async function accept() {
         if (
           want.ticker &&
           ($("#ticker")?.value !== want.ticker ||
-            !$("#action .hint")?.innerText.startsWith(want.mode + " · 每批"))
+            !$("#action .hint")?.innerText.startsWith(
+              want.ticker + " (" + want.mode + ") · 每批",
+            ))
         )
           return false;
         if (want.funded)
@@ -128,6 +130,7 @@ async function accept() {
     await ready();
     assert.equal(await p.inputValue("#sender"), value);
   }
+  let btcQuote;
   async function pay(label) {
     await ready();
     const prev = await p.locator("#message").textContent();
@@ -138,6 +141,21 @@ async function accept() {
       await p.locator("dialog[open] h2").innerText(),
       "确认" + label,
     );
+    const btc = await p.evaluate(() => {
+      if (pending.d.Source !== nets[0]) return null;
+      return { mode: pending.d.Mode, action: pending.d.Action };
+    });
+    if (btc) {
+      const line = await p.locator("dialog[open] .row").filter({
+        hasText: "网络费",
+      }).innerText();
+      const match = /网络费(上限)?\s*(\d+) sat（(\d+) sat\/vB）/.exec(line);
+      assert(match, line);
+      const limit = btc.mode === "C" && btc.action === "mint";
+      assert.equal(Boolean(match[1]), limit);
+      assert.equal(Number(match[3]), 1);
+      btcQuote = { ...btc, limit, sats: Number(match[2]) };
+    }
     await button("sign").click();
     await ready({ submitted: true }, 150000);
     assert.notEqual(await p.locator("#message").textContent(), prev);
@@ -151,6 +169,22 @@ async function accept() {
       .locator("b");
     await ready({ balance: [i, j, t, c] }, balanceTimeout);
     assert.deepEqual(await card.allTextContents(), [String(t), String(c)]);
+    if (btcQuote) {
+      const { id, chain } = await p.evaluate(() => history[0]);
+      const res = await p.request.get(host + "/demo/explore?chain=" + chain + "&tx=" + id);
+      assert.equal(res.status(), 200);
+      const { host: tx, tx: txid } = await res.json();
+      assert.equal(txid, id);
+      const sum = (items) => items.reduce((v, x) => v + Number(x.sats), 0);
+      const paid = sum(tx.inputs) - sum(tx.outputs);
+      const vbytes = Math.ceil(tx.weight / 4);
+      assert.equal(paid, Number(tx.fee));
+      assert.equal(paid, vbytes);
+      if (btcQuote.limit) assert(paid <= btcQuote.sats);
+      else assert.equal(paid, btcQuote.sats);
+      stage(`${btcQuote.mode} ${btcQuote.action} preview=${btcQuote.sats} paid=${paid} vB=${vbytes}`);
+      btcQuote = null;
+    }
   }
   async function send(who, from, to, n) {
     assert.equal(await button("send").innerText(), "转账");

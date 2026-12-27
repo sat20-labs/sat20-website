@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="xap-wallet-sha256" content="XAP_WASM_SHA256" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
     <title>SAT20 · XAP 双钱包体验室</title>
     <link rel="stylesheet" href="/demo.css" />
@@ -67,7 +68,7 @@
         <div>
           <h1 id="title">XAP 跨链资产协议</h1>
           <p>
-            用 XAP 发行的资产，可以在比特币、以太坊和聪网之间流通。<br />
+            用 XAP 发行的资产，可以在比特币、以太坊、BnB（开发中）和聪网之间流通。<br />
             转账时，T 模式公开金额，C
             模式隐藏金额。两种模式都公开资产名称和收付款地址。
           </p>
@@ -98,8 +99,11 @@
       </div>
       <section id="explorer" class="card book" hidden>
         <div class="bar">
-          <h2>交易记录</h2>
-          <button id="latest">最新记录 ↻</button>
+          <nav aria-label="浏览方式" id="browse">
+            <button class="tab active" id="assetsTab" aria-pressed="true">资产交易</button>
+            <button class="tab" id="blocksTab" aria-pressed="false">链上区块</button>
+          </nav>
+          <button id="latest">刷新 ↻</button>
         </div>
         <form class="lookup" id="search">
           <select id="net" aria-label="选择网络"></select>
@@ -118,6 +122,7 @@
         ><button id="lock" hidden>锁定两个钱包</button>
       </div>
     </main>
+    <div id="working" role="status" aria-live="polite" aria-atomic="true" hidden></div>
     <dialog id="modal"></dialog>
   </body>
 </html>
