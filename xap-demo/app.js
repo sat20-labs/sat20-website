@@ -12,6 +12,13 @@ const labels = {
   uncertain: "待核实",
   waiting: "等待发放",
 };
+const grantNames = {
+  btc: "BTC",
+  eth: "ETH",
+  "gas-btc": "BTC 手续费",
+  "gas-sat": "聪网手续费",
+  "gas-eth": "ETH 手续费",
+};
 const actions = {
   send: "转账",
   transfer: "转账",
@@ -72,13 +79,16 @@ let info,
   keys,
   pending,
   history = [],
-  search = [],
   exploring = false,
   offset = 0,
   stamp = "",
   busy = false,
-  reading = false,
-  shown = "",
+  reading = null,
+  choice = null,
+  listing = null,
+  inspecting = null,
+  quote = null,
+  sdkLoad = null,
   lastView = "";
 let tab = "mint",
   sender = 0,
@@ -89,6 +99,7 @@ let tab = "mint",
   amount = "300",
   draft = "x" + hex(bytes(4)),
   mode = "T";
+let tickerDraft = null;
 let saved = "",
   vault = "",
   activityKey = "";
@@ -99,16 +110,17 @@ const status = (text = "", warning = false) => {
   $("message").textContent = text;
   $("message").classList.toggle("warn", warning);
 };
-async function get(path, data) {
+async function get(path, data, signal) {
   const r = await fetch(
     path,
     data
       ? {
           method: "POST",
+          signal,
           body: JSON.stringify(data),
           headers: { "Content-Type": "application/json" },
         }
-      : { cache: "no-store" },
+      : { cache: "no-store", signal },
   );
   if (!r.ok)
     throw Error(
@@ -120,10 +132,25 @@ async function get(path, data) {
     );
   return r;
 }
-async function json(path, data) {
-  return (await get(path, data)).json();
+async function json(path, data, signal) {
+  return (await get(path, data, signal)).json();
 }
-const explorer = (args) => json("/demo/explore?" + new URLSearchParams(args));
+const explorer = (args, signal) =>
+  json("/demo/explore?" + new URLSearchParams(args), null, signal);
+
+// Limit concurrent reads on the shared demo connection. Keep input order.
+async function readBatch(items, read) {
+  const values = [];
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;
+      values[i] = await read(items[i]);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
+  return values;
+}
 function error(e) {
   status(
     e?.name === "OperationError"
@@ -135,6 +162,16 @@ function error(e) {
 async function run(fn) {
   if (busy) return;
   busy = true;
+  $("lock").disabled = true;
+  const button = $("action").querySelector(".primary:focus");
+  const label = button?.textContent;
+  if (button)
+    button.textContent =
+      fn === preview
+        ? "正在预览…"
+        : fn === openWallet
+          ? "正在打开钱包…"
+          : "正在申请…";
   $("action").inert = true;
   $("action").setAttribute("aria-busy", "true");
   try {
@@ -143,6 +180,8 @@ async function run(fn) {
     error(e);
   } finally {
     busy = false;
+    if (button) button.textContent = label;
+    $("lock").disabled = false;
     $("action").inert = false;
     $("action").removeAttribute("aria-busy");
   }
@@ -159,40 +198,52 @@ function modal(title, body) {
   if (!$("modal").open) $("modal").showModal();
 }
 function close() {
+  inspecting?.abort();
   if (pending) {
     sdk("cancel").catch(error);
     pending = null;
   }
   $("modal").close();
 }
+// Only visitors interacting with the password field need the wallet runtime.
+// Start downloading while they type. Never read the passphrase on focus.
+function prepareSDK() {
+  if (!sdkLoad) {
+    sdkLoad = Promise.all([
+      WebAssembly.compileStreaming(get("/demo.wasm")),
+      get("/demo/verify/parameters.json").then((r) => r.arrayBuffer()),
+    ]).catch((e) => {
+      sdkLoad = null;
+      throw e;
+    });
+  }
+  return sdkLoad;
+}
 async function initSDK() {
-  status("正在载入本地签名模块…");
-  const go = new Go();
-  const r = await get("/demo.wasm");
-  const { instance } = await WebAssembly.instantiateStreaming(
-    r,
-    go.importObject,
-  );
-  go.run(instance).catch(error);
-  info = await sdk("info");
+  status("正在打开钱包…");
+  const [module, catalog] = await prepareSDK();
+  if (!info) {
+    const go = new Go();
+    const instance = await WebAssembly.instantiate(module, go.importObject);
+    go.run(instance).catch(error);
+    info = await sdk("info");
+  }
   if (info.instance !== saved || String(nets) !== String(info.chains))
-    throw Error("实例不匹配，停止签名");
-  const fetchFile = async (name) => {
-    const raw = new Uint8Array(
-      await (await get("/demo/verify/" + name)).arrayBuffer(),
-    );
-    await sdk("file", { file: name }, raw);
-    return raw;
-  };
-  const catalog = await fetchFile("parameters.json");
+    throw Error("演示网络已变化，已停止签名");
+  // Do not follow catalog entries before the wallet checks its pinned hash.
+  await sdk("file", { file: "parameters.json" }, new Uint8Array(catalog));
   keys = JSON.parse(new TextDecoder().decode(catalog)).Keys;
-  for (const id of new Set(keys.map((k) => k.Verifier)))
-    await fetchFile(id + ".vk");
+  const ids = [...new Set(keys.map((k) => k.Verifier))];
+  await readBatch(ids, async (id) => {
+    const name = id + ".vk";
+    const raw = await (await get("/demo/verify/" + name)).arrayBuffer();
+    await sdk("file", { file: name }, new Uint8Array(raw));
+  });
 }
 async function material(rel) {
   const k = keys.find((k) => k.Relation === rel);
   if (!k?.WebKey || !k.WebBytes || k.WebBytes > 67108864)
-    throw Error("此笔付款所需的浏览器证明参数未就绪");
+    throw Error("暂时无法准备交易，请稍后再试");
   const url = "/v1/xap/account/proving-key/" + k.WebKey;
   const cache = await window.caches
     ?.open("xap-demo-" + info.proofs)
@@ -205,13 +256,9 @@ async function material(rel) {
   };
   let raw = await read(await cache?.match(url));
   if (!raw) {
-    status(
-      "首次使用，正在下载并核对 " +
-        (k.WebBytes / 1048576).toFixed(1) +
-        " MB 证明参数…",
-    );
+    status("首次使用 C 模式，正在准备，请稍候…");
     raw = await read(await get(url));
-    if (!raw) throw Error("证明文件校验失败");
+    if (!raw) throw Error("下载的文件校验失败，请重试");
     await cache?.put(url, new Response(raw)).catch(() => {});
   }
   await sdk("file", { file: k.WebKey + ".webpk" }, raw);
@@ -226,7 +273,6 @@ async function openWallet() {
       wasm = null;
       throw e;
     });
-  await wasm;
   const existing = JSON.parse(localStorage.getItem(vault) || "null");
   const salt = existing ? unpack(existing.salt) : bytes(16),
     iv = existing ? unpack(existing.iv) : bytes(12);
@@ -238,13 +284,16 @@ async function openWallet() {
     false,
     ["deriveKey"],
   );
-  const key = await crypto.subtle.deriveKey(
-    { name: "PBKDF2", hash: "SHA-256", iterations: 600000, salt },
-    base,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"],
-  );
+  const [key] = await Promise.all([
+    crypto.subtle.deriveKey(
+      { name: "PBKDF2", hash: "SHA-256", iterations: 600000, salt },
+      base,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"],
+    ),
+    wasm,
+  ]);
   const opts = { name: "AES-GCM", iv, additionalData: enc.encode(vault) };
   const raw = existing
     ? new Uint8Array(
@@ -266,20 +315,23 @@ async function openWallet() {
   } finally {
     raw.fill(0);
   }
-  status("两只钱包已解锁，密钥只保存在本机。");
+  status("两个钱包已解锁。");
   $("lock").hidden = false;
   activityKey = vault + ".receipts";
   history = JSON.parse(localStorage.getItem(activityKey) || "[]");
   ticker = localStorage.getItem(vault + ".ticker") || "demot";
   render();
-  await refresh();
+  $("activity").textContent = "正在读取钱包活动…";
+  refresh();
 }
-function render() {
+function heading() {
   $("title").textContent = exploring
     ? "XAP 区块浏览器"
     : pair
       ? "双钱包体验室"
-      : "两个钱包，体验一笔 XAP 转账";
+      : "XAP 跨链资产协议";
+}
+function steps() {
   $("steps").innerHTML = [
     "创建钱包",
     "一起领水",
@@ -311,6 +363,10 @@ function render() {
         "</button>",
     )
     .join("");
+}
+function render() {
+  heading();
+  steps();
   wallets();
   form();
 }
@@ -359,7 +415,7 @@ function wallets() {
         total +
         '</span> <span class="ticker">' +
         esc(ticker) +
-        '</span></div><div class="cols"><span>网络</span><span>T 公开</span><span>C 私密</span></div>' +
+        '</span></div><div class="cols"><span>网络</span><span>T 公开</span><span>C 隐藏</span></div>' +
         lines
           .map(
             (r, j) =>
@@ -372,7 +428,7 @@ function wallets() {
               "</b></div>",
           )
           .join("") +
-        '<div class="fees">费用余额 · xap::<br><b>' +
+        '<div class="fees">手续费余额<br><b>' +
         lines.map((r, j) => networks[j] + " " + esc(r[2])).join(" · ") +
         "</b></div></article>"
       );
@@ -381,7 +437,7 @@ function wallets() {
   $("water").hidden = !grants.length;
   if (grants.length)
     $("water").innerHTML =
-      "<h2>水龙头回执</h2>" +
+      "<h2>领水进度</h2>" +
       grants
         .map(
           (g, i) =>
@@ -394,7 +450,7 @@ function wallets() {
                   '<span title="' +
                   esc(r.tx) +
                   '">' +
-                  esc(k.replace("gas-", "xap:: ")) +
+                  esc(grantNames[k] || k) +
                   " " +
                   labels[r.status] +
                   "</span>",
@@ -408,13 +464,14 @@ function form() {
   const exists = localStorage.getItem(vault);
   if (!pair) {
     $("action").innerHTML =
-      '<div class="eyebrow">LOCAL · REGTEST</div><h2>' +
-      (exists ? "解锁体验钱包" : "创建两只独立钱包") +
-      '</h2><p>每只钱包都有 BTC、聪网和 ETH 地址。两只钱包用同一个本地口令解锁。清除本站数据或遗忘口令将无法恢复。</p><form id="unlock"><label for="pass">演示口令</label><input type="password" id="pass" minlength="8" autocomplete="' +
+      "<h2>" +
+      (exists ? "解锁体验钱包" : "创建两个演示钱包") +
+      '</h2><p>用同一个口令解锁钱包 A 和 B，试试互相转账。钱包只保存在当前浏览器，忘记口令或清除网站数据后无法恢复。</p><form id="unlock"><label for="pass">演示口令</label><input type="password" id="pass" minlength="8" autocomplete="' +
       (exists ? "current" : "new") +
       '-password" placeholder="至少 8 位，请勿使用真实钱包口令" required><button class="primary" id="open">' +
-      (exists ? "解锁两只钱包" : "创建钱包 A 和 B") +
-      '</button></form><div class="hint">不导入真实助记词。无需钱包也能打开区块浏览器。</div>';
+      (exists ? "解锁两个钱包" : "创建钱包 A 和 B") +
+      '</button></form><div class="hint">无需创建钱包，也可以在区块浏览器里查看交易。</div>';
+    $("pass").onfocus = () => prepareSDK().catch(error);
     $("unlock").onsubmit = (e) => {
       e.preventDefault();
       run(openWallet);
@@ -439,28 +496,18 @@ function form() {
       '<div class="formgrid"><div><label>资产简称</label><input id="draft" maxlength="16" value="' +
       esc(draft) +
       '"></div><div><label>铸造模式</label><select id="mode">' +
-      opts(["T · 公开", "C · 隐藏"], mode === "T" ? 0 : 1) +
-      "</select></div></div><p>BTC 公开铸造，每批 1,000，总量 1,000,000，精度 0。部署后需再铸造。</p>";
+      opts(["T · 公开金额", "C · 隐藏金额"], mode === "T" ? 0 : 1) +
+      "</select></div></div><p>在比特币上部署后，任何人都能铸造。每次 1,000，总量上限 1,000,000。</p>";
   } else {
     inside =
       '<div class="aside">' +
       sample +
       '</div><div class="lookup"><input id="ticker" aria-label="资产简称" value="' +
-      esc(ticker) +
+      esc(tickerDraft ?? ticker) +
       '">' +
       button("asset", "选择", "outline") +
       "</div>";
-    if (asset)
-      inside +=
-        '<div class="hint">' +
-        esc(asset.Mode) +
-        " · 每批 " +
-        esc(asset.Batch) +
-        " · 已发行 " +
-        esc(asset.Issued) +
-        " / " +
-        esc(asset.Supply) +
-        "</div>";
+    inside += '<div class="hint" id="terms"></div>';
     inside += selector;
     if (tab === "send")
       inside +=
@@ -477,25 +524,25 @@ function form() {
         " " +
         button("convert", "模式转换 · 开发中", "small") +
         "</div>";
-    else
-      inside +=
-        "<p>每次向所选钱包铸造一批，等 BTC 后续区块达到协议要求后即可转账。</p>";
+    else inside += "<p>每次铸造一批到所选钱包。等待确认后即可转账。</p>";
   }
   $("action").innerHTML =
-    (!funded()
-      ? "<h2>领取测试资金</h2><p>每只钱包获得 10 万 sat、0.02 ETH，以及三条链的 xap:: 手续费余额。</p>" +
-        button("claim", "为 A 和 B 一起领水", "primary")
-      : "") +
+    '<div id="faucet"><h2>领取测试资金</h2><p>每个钱包可领取 10 万聪、0.02 ETH 和支付三条链手续费的测试资金。</p>' +
+    button("claim", "为 A 和 B 一起领水", "primary") +
+    "</div>" +
     '<div class="tabs">' +
     tabs +
     "</div>" +
     inside +
     button("preview", "预览" + actions[tab], "primary") +
-    '<div class="hint">' +
-    (tab === "send" && src !== dst
-      ? "已扣款后可关闭页面，服务会根据原始授权继续登记。"
-      : "每笔交易都需要你在本机确认签名。") +
-    "</div>";
+    '<div id="payHint" class="hint"></div>';
+  updateForm();
+  if ($("ticker"))
+    $("ticker").oninput = (e) => {
+      choice?.abort();
+      tickerDraft = e.target.value;
+      updateForm();
+    };
   if ($("sender"))
     $("sender").onchange = (e) => {
       sender = +e.target.value;
@@ -509,6 +556,7 @@ function form() {
         dst = +$("dst").value;
         receiver = +$("target").value;
         amount = $("amount").value;
+        if (key === "src" || key === "dst") updateForm();
       };
   if ($("draft")) {
     $("draft").oninput = (e) => (draft = e.target.value);
@@ -516,97 +564,295 @@ function form() {
   }
 }
 
-async function refresh() {
-  if (!pair || reading) return;
-  reading = true;
-  try {
-    const begin = await json("/demo/status");
-    if (!begin.ready) return;
-    const selected = ticker,
-      opened = pair;
-    const water = await Promise.all(
-      opened.map((p) => explorer({ address: p.btc })),
+function updateForm() {
+  if (!pair) return;
+  const paid = funded();
+  $("faucet").hidden = paid;
+  const details = asset ?? quote;
+  if ($("terms")) {
+    $("terms").textContent = choice
+      ? "正在查询资产…"
+      : details
+        ? details.Mode +
+          " · 每批 " +
+          details.Batch +
+          " · 已发行 " +
+          details.Issued +
+          " / " +
+          details.Supply
+        : "";
+    for (const b of $("action").querySelectorAll(".aside .chip"))
+      b.setAttribute("aria-pressed", String(b.dataset.do === ticker));
+  }
+  const review = $("action").querySelector('[data-do="preview"]');
+  review.disabled =
+    !paid ||
+    (tab !== "deploy" && (!asset || !!choice || $("ticker").value !== ticker));
+  $("payHint").textContent = !paid
+    ? "测试资金到账后即可预览。"
+    : tab !== "deploy" && $("ticker").value !== ticker
+      ? "请先选择输入的资产。"
+      : tab !== "deploy" && !asset
+        ? "正在核对资产，请稍候。"
+        : tab === "send" && src !== dst
+          ? "跨链到账需要一些时间。扣款后可以关闭页面。"
+          : "请核对交易信息后再签名。";
+}
+
+// A displayed balance belongs to one unlocked pair and one complete view.
+// Only reuse it for rendering. Preview and confirmation always call the SDK.
+const displayed = new Map();
+let displayedAt = "",
+  displayEpoch = "",
+  revision = 0,
+  activityRead = null,
+  activityAt = "";
+// The demo status has block hashes but no restart/replay token. Use the
+// same one-block live view as the SDK before reusing a displayed snapshot.
+async function replayEpoch(point, signal) {
+  const chain = nets[0],
+    height = point.height;
+  const page = await json(
+    "/v1/xap/fees/query",
+    { scope: "live", chain, from: height, to: height },
+    signal,
+  );
+  const v = page.view;
+  const tip = v?.chains?.find((c) => c.chain === chain)?.live;
+  if (
+    page.chain !== chain ||
+    page.from !== height ||
+    page.to !== height ||
+    v?.instance !== saved ||
+    v.scope !== "live" ||
+    !/^[a-f0-9]{64}$/.test(v.replay_epoch) ||
+    /^0+$/.test(v.replay_epoch) ||
+    tip?.height !== height ||
+    tip.hash !== point.hash
+  )
+    throw Error("视图已变化，等待重新读取");
+  return v.replay_epoch;
+}
+async function stillCurrent(signal) {
+  if (!displayEpoch || !displayedAt) return false;
+  const expected = displayedAt;
+  const [p, epoch] = await Promise.all([
+    json("/demo/status", null, signal),
+    replayEpoch(JSON.parse(expected).bitcoin, signal),
+  ]);
+  return (
+    p.ready &&
+    p.instance === saved &&
+    JSON.stringify(p.observed) === expected &&
+    displayedAt === expected &&
+    epoch === displayEpoch
+  );
+}
+function resetViews() {
+  revision++;
+  displayEpoch = "";
+  activityAt = "";
+  lastView = "";
+  displayed.clear();
+}
+function walletProgress(message) {
+  $("walletProgress").textContent = message;
+}
+function updateWallet() {
+  steps();
+  wallets();
+  updateForm();
+}
+function syncing(e) {
+  return /正在同步|视图已变化|xap_index_(not_ready|view_changed)/.test(
+    String(e),
+  );
+}
+function refresh(begin) {
+  if (!pair || reading) return reading;
+  const rev = revision,
+    selected = ticker;
+  $("reload").disabled = true;
+  walletProgress("正在刷新余额…");
+  reading = readWallet(begin, rev)
+    .catch((e) => {
+      if (rev !== revision) return;
+      if (syncing(e)) {
+        resetViews();
+        walletProgress("等待网络同步，稍后自动更新。");
+      } else walletProgress("刷新失败，请重试。" + String(e.message || e));
+    })
+    .finally(() => {
+      reading = null;
+      $("reload").disabled = false;
+      if (
+        rev !== revision &&
+        !lastView &&
+        !pending &&
+        !busy &&
+        ticker !== selected
+      )
+        refresh();
+    });
+  return reading;
+}
+async function readWallet(begin, rev) {
+  const opened = pair,
+    selected = ticker;
+  const current = () => pair === opened && rev === revision;
+  if (
+    !begin &&
+    lastView &&
+    activityAt === lastView &&
+    asset &&
+    funded() &&
+    balances.length === 2 &&
+    (await stillCurrent())
+  ) {
+    if (current()) walletProgress("余额已是最新。");
+    return;
+  }
+  begin ??= await json("/demo/status");
+  if (!current()) return;
+  if (begin.instance !== saved) throw Error("演示网络已变化，请锁定钱包");
+  if (!begin.ready) {
+    lastView = "";
+    walletProgress("等待网络同步，稍后自动更新。");
+    return;
+  }
+  const view = JSON.stringify(begin.observed);
+  if (displayedAt !== view) {
+    displayed.clear();
+    displayEpoch = "";
+    displayedAt = view;
+  }
+  const [water, initialEpoch] = await Promise.all([
+    Promise.all(opened.map((p) => explorer({ address: p.btc }))),
+    funded() ? replayEpoch(begin.observed.bitcoin) : null,
+  ]);
+  if (!current()) return;
+  const wasFunded = funded();
+  grants = water;
+  if (!funded()) {
+    const parts = water.flatMap((g) => Object.values(g));
+    const done = parts.filter((p) => p.status === "settled").length;
+    const waiting = parts.every((p) => p.status === "waiting");
+    walletProgress(
+      waiting ? "" : "测试资金已到账 " + done + " / " + parts.length,
     );
-    // Intermediate faucet receipts should remain visible even while
-    // the next funding transaction changes the chain head.
-    if (
-      !funded() &&
-      water.some((g) => Object.values(g).some((p) => p.status !== "settled"))
-    ) {
-      if (pair !== opened || ticker !== selected) return;
-      grants = water;
-      wallets();
-      lastView = "";
+    $("activity").textContent = waiting
+      ? "领水后可查看收付记录"
+      : "等待测试资金到账…";
+    lastView = waiting ? view : "";
+    if (wasFunded) {
+      balances = [];
+      asset = null;
+      displayed.clear();
+    }
+    updateWallet();
+    return;
+  }
+  const epoch = initialEpoch ?? (await replayEpoch(begin.observed.bitcoin));
+  if (!current()) return;
+  if (displayEpoch !== epoch) {
+    displayEpoch = "";
+    displayed.clear();
+  }
+  const recent = history[0];
+  if (!asset && recent?.kind === "deploy" && recent.ticker === selected) {
+    const v = await explorer({ q: recent.id });
+    if (!current()) return;
+    const row = v.rows.find((r) => r.Tx === recent.id);
+    if (!row || row.Failure) {
+      if (row?.Failure) throw Error("部署失败，请查看交易详情并重新选择资产");
+      walletProgress("正在等待部署确认…");
       return;
     }
-    const recent = history[0];
-    if (!asset && recent?.kind === "deploy" && recent.ticker === selected) {
-      const v = await explorer({ q: recent.id });
-      const row = v.rows.find((r) => r.Tx === recent.id);
-      if (!row || row.Failure) {
-        await activities();
-        if (row?.Failure) throw Error("部署失败，请查看交易详情并重新选择资产");
-        return;
-      }
-    }
-    const a = await sdk("asset", { ticker: selected });
-    if (!a.ID || !["T", "C"].includes(a.Mode))
-      throw Error("该资产未部署或不属于 T、C");
-    const data = await sdk("balance", {
-      ticker: a.Mode === "C" ? selected : "",
-    });
-    const end = await json("/demo/status");
-    if (
-      opened !== pair ||
-      selected !== ticker ||
-      !end.ready ||
-      JSON.stringify(begin.observed) !== JSON.stringify(end.observed)
-    )
-      throw Error("视图已变化，等待重新读取");
-    asset = a;
-    balances = data;
-    grants = water;
-    lastView = JSON.stringify(end.observed);
-    render();
-    await activities();
-  } finally {
-    reading = false;
   }
+  // Read activity alongside the balances; the slower one must not delay the other.
+  activityRead?.abort();
+  const signals = new AbortController();
+  activityRead = signals;
+  activityAt = "";
+  activities(signals.signal, view).catch((e) => {
+    if (!signals.signal.aborted)
+      $("activity").textContent = syncing(e)
+        ? "记录正在同步，请稍后刷新。"
+        : "暂时无法读取记录，请刷新重试。";
+  });
+  if (!wasFunded) {
+    updateWallet();
+    status("两个钱包的测试资金已全部到账。");
+  }
+  walletProgress("正在核对 " + selected + " 的发行信息…");
+  const a = await sdk("asset", { ticker: selected });
+  if (!current()) return;
+  if (!a.ID || a.Ticker !== selected || !["T", "C"].includes(a.Mode))
+    throw Error("该资产未部署或不属于 T、C");
+  walletProgress("正在核对两个钱包的三链余额，可继续浏览。");
+  const data = await sdk("balance", { ticker: a.Mode === "C" ? selected : "" });
+  if (!current()) return;
+  const [end, finalEpoch] = await Promise.all([
+    json("/demo/status"),
+    replayEpoch(begin.observed.bitcoin),
+  ]);
+  if (!current()) return;
+  if (
+    epoch !== finalEpoch ||
+    end.instance !== saved ||
+    !end.ready ||
+    view !== JSON.stringify(end.observed)
+  )
+    throw Error("视图已变化，等待重新读取");
+  asset = a;
+  quote = null;
+  balances = data;
+  displayEpoch = epoch;
+  lastView = view;
+  if (displayedAt === view && ["demot", "democ"].includes(selected))
+    displayed.set(selected, { asset, balances });
+  walletProgress("");
+  updateWallet();
 }
-async function activities() {
-  if (!pair) return;
+async function activities(signal, view) {
   const rows = new Map();
-  for (const p of pair)
-    for (const id of [p.btc, p.eth]) {
-      const view = await explorer({ q: id });
-      for (const r of view.rows) rows.set(r.Tx, r);
-    }
-  for (const h of history.slice(0, 12)) {
-    if (rows.has(h.id)) continue;
-    const view = await explorer({ q: h.id });
-    const r = view.rows.find((x) => x.Tx === h.id);
-    if (r) rows.set(r.Tx, r);
-    else
-      rows.set(h.id, {
+  const read = async (q) => {
+    const page = await explorer({ q }, signal);
+    if (JSON.stringify(page.heads) !== view) throw Error("视图已变化");
+    return page.rows;
+  };
+  const recent = history.slice(0, 12);
+  const pages = await readBatch(
+    pair.flatMap((p) => [p.btc, p.eth]),
+    read,
+  );
+  for (const page of pages) for (const r of page) rows.set(r.Tx, r);
+  const missing = recent.filter((h) => !rows.has(h.id));
+  const found = await readBatch(missing, (h) => read(h.id));
+  if (signal.aborted) return;
+  missing.forEach((h, i) => {
+    rows.set(
+      h.id,
+      found[i].find((x) => x.Tx === h.id) ?? {
         Tx: h.id,
         Kind: h.kind === "send" ? "transfer" : h.kind,
         Chain: h.chain,
         Ticker: h.ticker,
         Mode: h.mode,
         status: "pending",
-      });
-  }
-  const ids = history.map((h) => h.id);
+      },
+    );
+  });
+  const order = new Map(history.map((h, i) => [h.id, i]));
   const list = [...rows.values()].sort(
-    (a, b) =>
-      (ids.includes(a.Tx) ? ids.indexOf(a.Tx) : 999) -
-      (ids.includes(b.Tx) ? ids.indexOf(b.Tx) : 999),
+    (a, b) => (order.get(a.Tx) ?? 999) - (order.get(b.Tx) ?? 999),
   );
   $("activity").className = list.length ? "" : "zero";
   $("activity").innerHTML = records(list.slice(0, 14));
+  activityAt = view;
 }
 async function preview() {
-  if (!funded()) throw Error("请先领水，等待两只钱包的手续费到账");
+  if (!funded()) throw Error("请先领水，等待两个钱包的手续费到账");
   if (
     tab !== "deploy" &&
     (!asset || asset.Ticker !== ticker || $("ticker").value !== ticker)
@@ -635,10 +881,10 @@ async function preview() {
   let p = await sdk("preview", q);
   if (p.relation) {
     await material(p.relation);
-    status("正在本地构建证明…");
+    status("正在准备交易…");
     p = await sdk("preview", { ...q, relation: p.relation });
   }
-  if (p.relation || !p.version) throw Error("证明参数未就绪");
+  if (p.relation || !p.version) throw Error("交易尚未就绪，请稍后再试");
   pending = { slot: sender, version: p.version, d };
   const v = p.view;
   status();
@@ -658,7 +904,7 @@ async function preview() {
       (v.maxFee ? row("最高 ETH 费", v.maxFee) : "") +
       '</div><p class="hint">' +
       (d.Action === "send" && d.Mode === "C"
-        ? "金额仅在本机展示，链上使用承诺和证明。"
+        ? "这笔转账的金额不公开，资产名称和双方地址仍然可见。"
         : "本次条款或金额公开可查。") +
       "</p>" +
       button("sign", "确认签名并提交", "primary"),
@@ -669,7 +915,7 @@ async function sign() {
   if (!p) return;
   pending = null;
   close();
-  status("本地签名，正在提交原件…");
+  status("正在提交交易…");
   const v = await sdk("confirm", { slot: p.slot, version: p.version });
   const id = v.txid?.replace(/^0x/, "");
   if (!id) throw Error("未取得交易 ID，请查询回执，勿重复提交");
@@ -683,8 +929,9 @@ async function sign() {
     mode: p.d.Mode,
   });
   localStorage.setItem(activityKey, JSON.stringify(history.slice(0, 60)));
+  resetViews();
+  activityRead?.abort();
   if (v.state !== "submitted") {
-    lastView = "";
     status("提交结果待核实 " + short(id) + "，请先查询，不要重复提交。", true);
     return;
   }
@@ -694,15 +941,15 @@ async function sign() {
     localStorage.setItem(vault + ".ticker", ticker);
     tab = "mint";
     draft = "x" + hex(bytes(4));
-    asset = null;
+    asset = quote = null;
+    tickerDraft = null;
     balances = [];
+    render();
   }
-  lastView = "";
-  render();
 }
 const txNames = (r) => (r.Mode || "") + " · " + display(r.Ticker || "—");
 function records(rows) {
-  if (!rows.length) return '<div class="zero">当前视图没有匹配的记录</div>';
+  if (!rows.length) return '<div class="zero">未找到相关记录</div>';
   return rows
     .map(
       (r) =>
@@ -738,11 +985,25 @@ function detailLink(a, v, action) {
     "</div>"
   );
 }
-async function detail(id) {
-  const v = await explorer({ q: id }),
-    r = v.rows.find((x) => x.Tx === id);
+async function inspect(read, key) {
+  if (busy || pending) return;
+  inspecting?.abort();
+  const request = (inspecting = new AbortController());
+  modal("正在查询…", "");
+  try {
+    await read(key, request.signal);
+  } catch (e) {
+    if (!request.signal.aborted) modal("查询未完成", esc(e.message || e));
+  } finally {
+    if (inspecting === request) inspecting = null;
+  }
+}
+async function detail(id, signal) {
+  const v = await explorer({ q: id }, signal);
+  if (signal.aborted) return;
+  const r = v.rows.find((x) => x.Tx === id);
   if (!r)
-    return modal("等待收录", "请稍后查询，勿重复签名。" + row("宿主交易", id));
+    return modal("等待收录", "请稍后查询，勿重复签名。" + row("交易 ID", id));
   let s =
     row("执行结果", labels[r.status] || "已收录") + row("资产", txNames(r));
   if (r.Height)
@@ -758,7 +1019,7 @@ async function detail(id) {
   if (r.Failure) s += row("原因", r.Failure);
   if (r.Ticker && r.Ticker !== "gas")
     s += detailLink("发行条款", r.Ticker, "terms" + r.Ticker);
-  s += row("宿主交易", r.Tx);
+  s += row("交易 ID", r.Tx);
   if (r.XAP) s += row("XAP 来源", r.XAP + ":" + r.Ordinal);
   if (r.Anchor)
     s += detailLink(
@@ -807,9 +1068,10 @@ async function detail(id) {
     '<div class="details">' + s + "</div>",
   );
 }
-async function block(code) {
+async function block(code, signal) {
   const [chain, block] = code.split("/");
-  const b = await explorer({ chain, block });
+  const b = await explorer({ chain, block }, signal);
+  if (signal.aborted) return;
   modal(
     nameOf(+chain) + " #" + block,
     '<div class="details">' +
@@ -819,8 +1081,9 @@ async function block(code) {
       records(b.rows),
   );
 }
-async function terms(t) {
-  const a = await explorer({ ticker: t });
+async function terms(t, signal) {
+  const a = await explorer({ ticker: t }, signal);
+  if (signal.aborted) return;
   modal(
     "资产条款",
     '<div class="details">' +
@@ -833,68 +1096,129 @@ async function terms(t) {
       "</div>",
   );
 }
-async function find(reset = true) {
-  if (reset) {
-    offset = 0;
-    stamp = "";
-  }
+let searchKey = "";
+async function find(delta = 0) {
+  listing?.abort();
   const q = $("lookup").value.trim(),
-    n = +$("net").value - 1,
-    chain = nets[n] || 0;
-  if (chain && /^\d+$/.test(q)) return block(chain + "/" + q);
-  const p = await explorer({
-    q,
-    chain,
-    start: offset,
-    ...(stamp ? { pin: stamp } : {}),
-  });
-  stamp = p.pin;
-  search = p.rows;
-  $("results").innerHTML =
-    (p.rows.some((r) => r.Ticker === q)
-      ? button("terms" + q, "查看 " + q + " 的发行条款", "outline")
-      : "") + records(search);
-  $("pages").innerHTML =
-    (offset ? button("prev", "上一页") : "<span></span>") +
-    "<span>共 " +
-    p.total +
-    " 条</span>" +
-    (p.total > offset + 36 ? button("next", "下一页") : "<span></span>");
+    chain = nets?.[+$("net").value - 1] || 0;
+  const key = JSON.stringify([q, chain]);
+  if (chain && /^\d+$/.test(q)) {
+    $("queryState").textContent = "";
+    return inspect(block, chain + "/" + q);
+  }
+  const more = delta && searchKey === key;
+  const start = more ? offset + delta : 0;
+  const request = (listing = new AbortController());
+  $("queryState").textContent = "正在查询…";
+  $("pages").inert = true;
+  if (key !== searchKey) {
+    $("results").replaceChildren();
+    $("pages").replaceChildren();
+  }
+  try {
+    const p = await explorer(
+      { q, chain, start, ...(more ? { pin: stamp } : {}) },
+      request.signal,
+    );
+    if (request.signal.aborted) return;
+    offset = start;
+    stamp = p.pin;
+    searchKey = key;
+    $("results").innerHTML =
+      (p.rows.some((r) => r.Ticker === q)
+        ? button("terms" + q, "查看 " + q + " 的发行条款", "outline")
+        : "") + records(p.rows);
+    $("pages").innerHTML =
+      (offset ? button("prev", "上一页") : "<span></span>") +
+      "<span>共 " +
+      p.total +
+      " 条</span>" +
+      (p.total > offset + 36 ? button("next", "下一页") : "<span></span>");
+    $("queryState").textContent = "";
+  } catch (e) {
+    if (!request.signal.aborted)
+      $("queryState").textContent =
+        syncing(e) && more
+          ? "记录已更新，请从第一页重新查询。"
+          : String(e.message || e);
+  } finally {
+    if (listing === request) {
+      listing = null;
+      $("pages").inert = false;
+    }
+  }
 }
 function switchView(book) {
+  if (exploring === book) return;
   exploring = book;
   $("desk").classList.toggle("active", !book);
   $("book").classList.toggle("active", book);
   $("explorer").hidden = !book;
   $("lab").hidden = book;
-  render();
-  if (book) return find();
+  heading();
+  if (book) find();
+  else listing?.abort();
 }
 async function choose(t) {
-  if (!/^[a-z0-9]{1,16}$/.test(t) || t === "gas")
-    throw Error("请使用演示资产简称");
-  const a = await sdk("asset", { ticker: t });
-  if (!a.ID || !["T", "C"].includes(a.Mode)) throw Error("资产不存在");
-  ticker = t;
-  localStorage.setItem(vault + ".ticker", t);
-  asset = a;
-  balances = [];
-  lastView = "";
-  render();
-  status();
-  await refresh();
+  choice?.abort();
+  const request = (choice = new AbortController());
+  updateForm();
+  try {
+    if (!/^[a-z0-9]{1,16}$/.test(t) || t === "gas")
+      throw Error("请使用演示资产简称");
+    let cached = displayed.get(t);
+    if (
+      cached &&
+      t !== ticker &&
+      (!(await stillCurrent(request.signal)) || displayed.get(t) !== cached)
+    ) {
+      if (request.signal.aborted) return;
+      displayed.clear();
+      cached = null;
+    }
+    // Public terms are for display while the wallet is being funded.
+    // Only the SDK's verified result can enable payment.
+    const a =
+      cached?.asset ||
+      (t === ticker && (asset || quote)) ||
+      (await explorer({ ticker: t }, request.signal));
+    if (request.signal.aborted) return;
+    if (!a.ID || a.Ticker !== t || !["T", "C"].includes(a.Mode))
+      throw Error("资产不存在");
+    tickerDraft = null;
+    if ($("ticker")) $("ticker").value = t;
+    if (t !== ticker || (!asset && !quote)) {
+      ticker = t;
+      localStorage.setItem(vault + ".ticker", ticker);
+      quote = a;
+      asset = cached?.asset;
+      balances = cached?.balances || [];
+      wallets();
+      if (funded() || reading) {
+        revision++;
+        lastView = cached ? displayedAt : "";
+        if (!cached) refresh();
+        else walletProgress("");
+      }
+    }
+  } catch (e) {
+    if (!request.signal.aborted) error(e);
+  } finally {
+    if (choice === request) {
+      choice = null;
+      updateForm();
+    }
+  }
 }
 
 async function click(op) {
   if (op === "close") return close();
-  if (op === "sign") return sign();
-  if (op.startsWith("tx")) return detail(op.slice(2));
-  if (op.startsWith("block")) return block(op.slice(5));
-  if (op.startsWith("terms")) return terms(op.slice(5));
-  if (op === "next" || op === "prev") {
-    offset += op === "next" ? 36 : -36;
-    return find(false);
-  }
+  if (op === "sign") return run(sign);
+  if (op.startsWith("tx")) return inspect(detail, op.slice(2));
+  if (op.startsWith("block")) return inspect(block, op.slice(5));
+  if (op.startsWith("terms")) return inspect(terms, op.slice(5));
+  if (op === "next" || op === "prev") return find(op === "next" ? 36 : -36);
+  if (busy) return;
   if (op.startsWith("step")) {
     if (!pair) return $("pass").focus();
     if (op === "step1")
@@ -906,15 +1230,23 @@ async function click(op) {
     return;
   }
   if (!pair) return;
-  if (op === "claim") {
-    for (const p of pair) await json("/demo/claim", p);
-    status("已申请两份测试资金。每笔分开发放，重复点击可查进度。");
-    lastView = "";
-    return;
-  }
+  if (op === "claim")
+    return run(async () => {
+      status("正在为两个钱包申请测试资金…");
+      try {
+        for (const p of pair) await json("/demo/claim", p);
+        status("已申请两份测试资金，到账进度会自动更新。");
+      } finally {
+        resetViews();
+        refresh();
+      }
+    });
   if (op === "convert")
     return status("模式转换开发中。请选择与发行模式相同的收款方式。");
-  if (op === "preview") return preview();
+  if (op === "preview") {
+    choice?.abort();
+    return run(preview);
+  }
   if (op === "asset") return choose($("ticker").value.trim());
   if (op === "demot" || op === "democ") return choose(op);
   if (op.startsWith("addr")) {
@@ -936,21 +1268,19 @@ async function click(op) {
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-do]");
-  if (b) run(() => click(b.dataset.do));
+  if (b) click(b.dataset.do).catch(error);
 });
 $("modal").oncancel = () => close();
-$("desk").onclick = () => run(() => switchView(false));
-$("book").onclick = () => run(() => switchView(true));
-$("latest").onclick = () => run(() => find());
+$("desk").onclick = () => switchView(false);
+$("book").onclick = () => switchView(true);
+$("latest").onclick = () => find();
 $("search").onsubmit = (e) => {
   e.preventDefault();
-  run(() => find());
+  find();
 };
-$("reload").onclick = () =>
-  run(async () => {
-    await refresh();
-    status("余额已刷新。");
-  });
+$("reload").onclick = () => {
+  if (pair && !busy) refresh();
+};
 $("lock").onclick = () =>
   run(async () => {
     await sdk("close");
@@ -960,7 +1290,7 @@ async function tick() {
   try {
     const p = await json("/demo/status");
     if (saved && saved !== p.instance)
-      throw Error("演示实例已变化，请锁定钱包");
+      throw Error("演示网络已变化，请锁定钱包");
     if (!saved) {
       saved = p.instance;
       vault = "sat20.xap.regtest." + saved;
@@ -969,10 +1299,14 @@ async function tick() {
       render();
     }
     const h = p.observed;
+    if (!p.ready || JSON.stringify(h) !== displayedAt) {
+      displayed.clear();
+      displayEpoch = "";
+    }
     $("health").textContent = p.ready
-      ? "三链就绪"
+      ? "三个网络已连接"
       : p.state === "starting"
-        ? "正在准备领水库存"
+        ? "正在准备测试资金"
         : "正在同步";
     $("health").classList.toggle("off", !p.ready);
     if (h) {
@@ -994,18 +1328,11 @@ async function tick() {
       p.ready &&
       JSON.stringify(h) !== lastView
     ) {
-      try {
-        await refresh();
-      } catch (e) {
-        // A receipt can advance while reading. Keep accepted IDs visible
-        // until a coherent view is available, and surface other failures.
-        if (/正在同步|视图已变化|xap_index_(not_ready|view_changed)/.test(String(e))) {
-          $("health").textContent = "正在同步";
-          $("health").classList.add("off");
-        } else error(e);
-      }
+      refresh(p);
     }
   } catch (e) {
+    displayed.clear();
+    displayEpoch = "";
     $("health").textContent = "等待连接";
     $("health").classList.add("off");
     if (!saved) error(e);

@@ -137,13 +137,6 @@
       </div>
     </section>
 
-    <section id="xap" class="section">
-      <div class="wrap">
-        <h2>XAP</h2>
-        <p>{{ locale === 'zh' ? '在独立开发链体验资产发行、公开转账与隐藏金额转账，追踪资产如何在三条链之间流动。' : 'Issue assets, compare public and confidential transfers, and trace payments across three private development chains.' }}</p>
-        <a class="btn btn-primary" href="/xap/demo/" rel="noopener noreferrer" target="_blank">{{ locale === 'zh' ? '打开双钱包体验室' : 'Explore the two-wallet demo' }}</a>
-      </div>
-    </section>
     <section id="status" class="section">
       <div class="wrap reveal">
         <div class="section-head wide"><div class="kicker">{{ copy.status.kicker }}</div><h2>{{ copy.status.title }}</h2><p>{{ copy.status.lead }}</p></div>
@@ -223,7 +216,7 @@ const zh = {
   menuLabel: '打开导航',
   announcement: { badge: '重要入口', text: 'SAT20 PWA 钱包是进入聪网的关键入口；社区 DEX 交易平台是 ordx.market。', link: '安装 PWA 钱包' },
   navCta: '参与建设',
-  nav: [{ href: '#vision', label: '愿景' }, { href: '#principles', label: '原则' }, { href: '#architecture', label: '架构' }, { href: '#stack', label: '技术栈' }, { href: '#xap', label: 'XAP' }, { href: '#status', label: '状态' }, { href: '#participate', label: '参与' }],
+  nav: [{ href: '#vision', label: '愿景' }, { href: '#principles', label: '原则' }, { href: '#architecture', label: '架构' }, { href: '#stack', label: '技术栈' }, { href: '#status', label: '状态' }, { href: '#participate', label: '参与' }],
   hero: {
     eyebrow: 'BITCOIN-NATIVE EXECUTION LAYER', titlePrefix: '比特币未来价值网络的', titleAccent: '原生执行层',
     lead: '聪网把 Bitcoin L1 的资产事实、用户控制权和最终结算能力，延伸到更快、更低成本、可编程、可自动化的执行环境。用户通过 SAT20 PWA 钱包进入聪网，通过 ordx.market 使用社区 DEX，并通过 Explorer 验证交易。',
@@ -326,7 +319,7 @@ const en = {
   menuLabel: 'Open navigation',
   announcement: { badge: 'Key entry points', text: 'SAT20 PWA Wallet is the entry into SatoshiNet. ordx.market is the community DEX trading platform.', link: 'Install PWA Wallet' },
   navCta: 'Join',
-  nav: [{ href: '#vision', label: 'Vision' }, { href: '#principles', label: 'Principles' }, { href: '#architecture', label: 'Architecture' }, { href: '#stack', label: 'Stack' }, { href: '#xap', label: 'XAP' }, { href: '#status', label: 'Status' }, { href: '#participate', label: 'Participate' }],
+  nav: [{ href: '#vision', label: 'Vision' }, { href: '#principles', label: 'Principles' }, { href: '#architecture', label: 'Architecture' }, { href: '#stack', label: 'Stack' }, { href: '#status', label: 'Status' }, { href: '#participate', label: 'Participate' }],
   hero: {
     eyebrow: 'BITCOIN-NATIVE EXECUTION LAYER', titlePrefix: 'The native execution layer for', titleAccent: 'Bitcoin future value network',
     lead: 'SatoshiNet extends Bitcoin L1 asset facts, user control, and final settlement into a faster, lower-cost, programmable, and automatable execution environment. Users enter through SAT20 PWA Wallet, trade through ordx.market, and verify activity with Explorer.',

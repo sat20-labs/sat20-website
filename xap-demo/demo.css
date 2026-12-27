@@ -76,27 +76,15 @@ header {
   padding: 0 max(4vw, (100vw - 1160px)/2);
 }
 .brand {
-  font: bold 20px/1 Arial;
-  letter-spacing: -0.7px;
+  min-width: 0;
 }
-.logo {
-  display: grid;
-  gap: 3px;
-  background: #0a5847;
-  padding: 8px;
-  border-radius: 10px;
-  transform: rotate(-5deg);
+.brand svg {
+  width: 132px;
+  height: auto;
+  min-width: 0;
 }
-.logo i {
-  width: 19px;
-  height: 4px;
-  background: white;
-  border-radius: 4px;
-  transform: skew(-25deg);
-}
-.logo i:nth-child(2) {
-  width: 14px;
-  background: #ffcb87;
+header .tab {
+  white-space: nowrap;
 }
 .brand em {
   font: 500 15px/1 sans-serif;
@@ -639,16 +627,8 @@ button.outline {
     height: 60px;
     padding: 0 4%;
   }
-  .brand {
-    gap: 6px;
-    font-size: 16px;
-  }
-  .logo {
-    padding: 6px;
-  }
-  .logo i {
-    width: 16px;
-    height: 3px;
+  .brand svg {
+    width: min(26vw, 108px);
   }
   .brand em {
     display: none;
@@ -768,6 +748,12 @@ button.outline {
     font-size: 11px;
   }
   @media (max-width: 405px) {
+    header {
+      gap: 4px;
+    }
+    .tab {
+      padding-inline: 4px;
+    }
     .step i {
       display: none;
     }
@@ -806,6 +792,20 @@ button.outline {
 #message.warn:not(:empty) {
   background: #fff0df;
   color: #90350c;
+}
+.progress:not(:empty) {
+  padding: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.aside .chip[aria-pressed="true"] {
+  color: var(--green);
+  background: #e6f4ef;
+  border-color: var(--green);
+}
+#action[aria-busy="true"] .primary {
+  opacity: 0.65;
 }
 #steps button {
   padding: 4px 0;
