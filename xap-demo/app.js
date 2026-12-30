@@ -24,6 +24,7 @@ const actions = {
   send: "Transfer",
   transfer: "Transfer",
   deploy: "Deploy",
+  listing: "Ticker registration",
   mint: "Mint",
   anchor: "Registration",
 };
@@ -109,6 +110,7 @@ let tab = "mint",
   ticker = "demot",
   amount = "300",
   draft = "x" + hex(bytes(4)),
+  issuance = 0,
   mode = "T";
 let tickerDraft = null;
 let saved = "",
@@ -606,11 +608,13 @@ function form() {
   if (tab === "deploy") {
     inside =
       selector +
-      '<div class="formgrid"><div><label>Ticker</label><input id="draft" maxlength="16" value="' +
+      '<label for="issuance">Deploy and mint on</label><select id="issuance">' +
+      opts(["Bitcoin", "Ethereum"], issuance) +
+      '</select><div class="formgrid"><div><label>Ticker</label><input id="draft" maxlength="16" value="' +
       esc(draft) +
       '"></div><div><label>Mint mode</label><select id="mode">' +
       opts(["T (public amount)", "C (hidden amount)"], mode === "T" ? 0 : 1) +
-      "</select></div></div><p>Deploy on Bitcoin. Anyone can mint 1,000 per batch, up to 1,000,000 in total.</p>";
+      "</select></div></div><p>The demo registers your ticker on SatoshiNet. Once registered, anyone can mint 1,000 per batch on the deployment network, up to 1,000,000.</p>";
   } else {
     inside =
       '<div class="aside">' +
@@ -673,6 +677,7 @@ function form() {
       };
   if ($("draft")) {
     $("draft").oninput = (e) => (draft = e.target.value);
+    $("issuance").onchange = (e) => (issuance = +e.target.value);
     $("mode").onchange = (e) => (mode = +e.target.value ? "C" : "T");
   }
 }
@@ -699,7 +704,8 @@ function updateForm() {
           " · Issued " +
           details.Issued +
           " / " +
-          details.Supply
+          details.Supply +
+          " · Mint on " + nameOf(details.MintChain) + " from block " + details.Opening
         : "";
     for (const b of $("action").querySelectorAll(".aside .chip"))
       b.setAttribute("aria-pressed", String(b.dataset.do === ticker));
@@ -900,15 +906,21 @@ async function readWallet(begin, rev, task) {
   activities(page.rows, view);
   if (deploy) {
     const row = page.rows.find((r) => r.Tx === deploy);
-    if (!row || row.Failure) {
+    if (!row || row.status !== "settled") {
       if (row?.Failure) {
         if (receiptWork?.id === deploy) {
           receiptWork.task.end();
           receiptWork = null;
         }
-        throw Error("Deployment failed. Check the transaction and select the asset again.");
+        throw Error(row.Failure === "ticker already registered"
+          ? "Another deployment registered this ticker first. Select the asset to see its terms."
+          : "Deployment failed. Check the transaction and select the asset again.");
       }
-      walletProgress("Waiting for deployment confirmation…");
+      const state = !row ? "Waiting for deployment confirmation…" :
+        row.status === "maturing" ? "Waiting for " + nameOf(row.Chain) + " confirmations…" :
+        "Registering the ticker on SatoshiNet…";
+      walletProgress(state);
+      if (receiptWork?.id === deploy) receiptWork.task.set(state);
       return;
     }
   }
@@ -992,12 +1004,15 @@ async function preview(task) {
     (!/^[1-9]\d{0,30}$/.test(amount) || (sender === receiver && src === dst))
   )
     throw Error("Enter a positive whole number and choose a different wallet or network.");
-  if (tab === "deploy" && !/^[a-z][a-z0-9]{2,15}$/.test(draft))
-    throw Error("Use 3–16 lowercase letters or digits, starting with a letter.");
+  if (tab === "deploy" && !/^[a-z0-9]{3,16}$/.test(draft))
+    throw Error("Use 3–16 lowercase letters or digits.");
+  const host = tab === "deploy" ? nets[issuance ? 2 : 0] : asset.MintChain;
+  if (tab === "mint" && host !== nets[0] && host !== nets[2])
+    throw Error("Select a registered asset to check its minting network.");
   const d = {
     Action: tab,
-    Source: nets[tab === "send" ? src : 0],
-    Destination: nets[tab === "send" ? dst : 0],
+    Source: tab === "send" ? nets[src] : host,
+    Destination: tab === "send" ? nets[dst] : host,
     Mode: tab === "deploy" ? mode : asset.Mode,
     Ticker: tab === "deploy" ? draft : ticker,
     DeployID: tab === "deploy" ? "" : asset.ID,
@@ -1320,7 +1335,9 @@ function hostPanel(b) {
               ? "Block reward"
               : b.rows[0]?.Kind === "anchor"
                 ? "Cross-chain registration"
-                : "Special input",
+                : b.rows[0]?.Kind === "listing"
+                  ? "Ticker registration"
+                  : "Special input",
           ),
     );
     flow = panels(
@@ -1351,7 +1368,7 @@ function routeDetail(r, heads) {
   if (r.XAP) s += row("XAP source", r.XAP + ":" + r.Ordinal);
   if (r.Anchor)
     s += detailLink(
-      r.Kind === "anchor" ? "Source transaction" : "Registration transaction",
+      r.Kind === "anchor" || r.Kind === "listing" ? "Source transaction" : "Registration transaction",
       r.Anchor,
       "tx" + r.Anchor,
     );
@@ -1405,7 +1422,11 @@ function virtualPanel(b) {
     side.push(card(label, qty(a), owner));
   const fee = h.assetFee || r.Fee;
   let meta = "";
-  if (r.Kind === "anchor") {
+  if (r.Kind === "listing") {
+    leg(left, r, "Deployment on " + nameOf(r.SourceChain), r.Anchor);
+    leg(right, r, "Ticker registered", r.Ticker);
+    meta += row("Mint from block", nameOf(r.SourceChain) + " #" + r.At);
+  } else if (r.Kind === "anchor") {
     leg(left, r, "From " + nameOf(r.SourceChain) + " #" + r.Ordinal, r.From);
     leg(right, r, "Register on " + nameOf(r.Target || b.chain), r.To);
   } else if (b.chain === nets[1]) {
@@ -1452,7 +1473,7 @@ function virtualPanel(b) {
     if (!r.Failure && r.Kind === "mint")
       meta +=
         row("Public batch size", r.Value + " " + assetLabel(r)) +
-        row("Spendable from block", "#" + (r.Height + 6));
+        row("Spendable from block", "#" + (r.Height + (r.Chain === nets[2] ? 128 : 6)));
   }
   if (fee && fee !== "0")
     right.push(
@@ -1612,6 +1633,9 @@ async function terms(t, signal) {
     "Asset terms",
     '<div class="details">' +
       row("Asset", assetLabel(a)) +
+      row("Mint on", nameOf(a.MintChain)) +
+      row("Mint from block", a.Opening) +
+      detailLink("Ticker registration", a.Registration, "tx" + a.Registration) +
       row("Issuer", a.Issuer) +
       row("Batch size", a.Batch) +
       row("Issued", a.Issued) +

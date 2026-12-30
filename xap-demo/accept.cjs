@@ -256,6 +256,41 @@ async function accept() {
     await send(1, 2, 0, 10);
     await balance(0, 0, 680, 0);
     stage("ETH return to BTC settled");
+
+    await issueETH("T", 0);
+  }
+  async function issueETH(mode, who) {
+    const ethName = "7" + randomBytes(4).toString("hex");
+    await tab("deploy");
+    await sender(who);
+    await p.selectOption("#issuance", "1");
+    await p.selectOption("#mode", mode === "T" ? "0" : "1");
+    await p.fill("#draft", ethName);
+    await pay("Deploy");
+    const count = broadcasts;
+    await p.reload();
+    await unlock();
+    await ready({ ticker: ethName, mode }, balanceTimeout);
+    assert.equal(broadcasts, count);
+    await tab("mint");
+    await sender(who);
+    await pay("Mint");
+    await balance(who, 2, mode === "T" ? 1000 : 0, mode === "C" ? 1000 : 0);
+    const history = await inspect(ethName);
+    const single = (kind) => {
+      const rows = history.filter((r) => r.Kind === kind);
+      assert.equal(rows.length, 1, kind);
+      return rows[0];
+    };
+    const deploy = single("deploy"), listing = single("listing"), mint = single("mint");
+    assert.equal(listing.Anchor, deploy.Tx);
+    assert.equal(deploy.Anchor, listing.Tx);
+    assert.equal(listing.SourceChain, deploy.Chain);
+    assert.notEqual(listing.Chain, deploy.Chain);
+    assert.equal(mint.Chain, deploy.Chain);
+    assert(mint.Height >= deploy.At && deploy.At >= deploy.Height + 129);
+    assert.equal(mint.Mode, mode);
+    stage("ETH " + mode + " ticker registered and minted on the original chain");
   }
   try {
     await p.goto(host);
@@ -286,6 +321,7 @@ async function accept() {
     await ready({ ticker: "democ", mode: "C" }, balanceTimeout);
     await balance(0, 0, 0, 965);
     await balance(1, 0, 0, 20);
+    await issueETH("C", 1);
     const guest = await browser.newPage();
     await guest.goto(host);
     await ready({ selector: "#open" }, 90000, guest);
