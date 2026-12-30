@@ -59,7 +59,7 @@
       </div>
       <div class="bar">
         <button id="desk" class="tab active">Wallets</button
-        ><button id="book" class="tab">Explorer</button>
+        ><button id="trade" class="tab">Market</button><button id="book" class="tab">Explorer</button>
       </div>
       <span class="pill mock">Regtest</span>
     </header>
@@ -69,7 +69,7 @@
           <h1 id="title">XAP cross-chain assets</h1>
           <p>
             Move XAP assets between Bitcoin, Ethereum and SatoshiNet. BNB Chain support is in development.<br />
-            T shows transfer amounts. C hides them. Both show the asset name and both addresses.<br />
+            T is public. C hides the amount. M hides both the asset and amount in transfers.<br />
             XAP fees are paid in sat (satoshis).
           </p>
         </div>
@@ -97,6 +97,26 @@
           <section class="card action" id="action"></section>
         </div>
       </div>
+      <section id="market" hidden>
+        <div class="card bar tradingBar">
+          <nav aria-label="Market type">
+            <button class="tab active" id="amm">AMM</button>
+            <button class="tab" id="limit">Limit Order</button>
+          </nav>
+          <div class="lookup">
+            <input aria-label="Market ticker" id="marketTicker" maxlength="16" placeholder="Ticker" />
+            <button id="marketSelect" class="outline">Select</button>
+          </div>
+          <select id="trader" aria-label="Trading wallet">
+            <option value="0">Wallet A</option>
+            <option value="1">Wallet B</option>
+          </select>
+          <button id="marketRefresh">Refresh ↻</button>
+        </div>
+        <div id="marketList" class="aside"></div>
+        <div id="marketBody"></div>
+        <div id="tape" hidden class="card"></div>
+      </section>
       <section id="explorer" class="card book" hidden>
         <div class="bar">
           <nav aria-label="Explore by" id="browse">

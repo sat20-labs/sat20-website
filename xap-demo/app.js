@@ -14,6 +14,7 @@ const labels = {
   waiting: "Queued",
 };
 const grantNames = {
+  capital: "Trading sats",
   btc: "BTC",
   eth: "ETH",
   "gas-btc": "sat on BTC",
@@ -21,6 +22,16 @@ const grantNames = {
   "gas-eth": "sat on ETH",
 };
 const actions = {
+  market: "Market",
+  marketOpen: "Order placed",
+  marketCancel: "Order cancelled",
+  marketPartial: "Partial fill",
+  marketFilled: "Order filled",
+  marketDone: "Market execution",
+  marketFailed: "Market failure",
+  marketReturn: "Market refund",
+  settlement: "Market settlement",
+  capital: "Trading funds",
   send: "Transfer",
   transfer: "Transfer",
   deploy: "Deploy",
@@ -64,7 +75,7 @@ const button = (op, s, style = "") =>
   "</button>";
 const display = (t) => (t === "gas" || t === "xap::" ? "sat" : t);
 const assetLabel = ({ Ticker, Mode }) =>
-  display(Ticker || "—") + (Mode ? " (" + Mode + ")" : "");
+  !Ticker && Mode === "M" ? "Private asset (M)" : display(Ticker || "—") + (Mode ? " (" + Mode + ")" : "");
 const actionLabel = (r, converted = false) =>
   (converted ? "Local conversion" : actions[r.Kind] || r.Kind) +
   " " +
@@ -91,6 +102,7 @@ let info,
   keys,
   pending,
   history = [],
+  trading = false,
   exploring = false,
   offset = 0,
   stamp = "",
@@ -239,6 +251,7 @@ async function run(fn, title) {
         : fn === openWallet
           ? "Opening wallets…"
           : "Requesting funds…";
+  $("market").inert=true;
   $("action").inert = true;
   $("action").setAttribute("aria-busy", "true");
   try {
@@ -250,6 +263,7 @@ async function run(fn, title) {
     busy = false;
     if (button) button.textContent = label;
     $("lock").disabled = false;
+    $("market").inert=false;
     $("action").inert = false;
     $("action").removeAttribute("aria-busy");
   }
@@ -365,7 +379,7 @@ async function material(rel) {
   };
   let raw = await read(await cache?.match(url));
   if (!raw) {
-    status("Setting up C mode for the first time…");
+    status("Loading verified proof data…");
     raw = await read(await get(url));
     if (!raw) throw Error("File verification failed. Please try again.");
     await cache?.put(url, new Response(raw)).catch(() => {});
@@ -436,7 +450,7 @@ async function openWallet(task) {
   refresh();
 }
 function heading() {
-  $("title").textContent = exploring
+  $("title").textContent = trading ? "SatoshiNet market" : exploring
     ? "XAP explorer"
     : pair
       ? "Wallets A and B"
@@ -526,7 +540,7 @@ function wallets() {
         total +
         '</span> <span class="ticker">' +
         esc(display(ticker)) +
-        '</span></div><div class="cols"><span>Network</span><span>T · Public</span><span>C · Hidden</span></div>' +
+        '</span></div><div class="cols"><span>Network</span><span>T · Public</span><span>' + (asset?.Mode==="M"?"M":"C") + ' · Hidden</span></div>' +
         lines
           .map(
             (r, j) =>
@@ -599,7 +613,7 @@ function form() {
   const sample =
     button("demot", assetLabel({ Ticker: "demot", Mode: "T" }), "chip") +
     " " +
-    button("democ", assetLabel({ Ticker: "democ", Mode: "C" }), "chip");
+    button("democ", assetLabel({ Ticker: "democ", Mode: "C" }), "chip") + " " + button("demom", "demom (M)", "chip");
   const selector =
     '<label for="sender">Wallet</label><select id="sender">' +
     opts(["Wallet A", "Wallet B"], sender) +
@@ -613,7 +627,7 @@ function form() {
       '</select><div class="formgrid"><div><label>Ticker</label><input id="draft" maxlength="16" value="' +
       esc(draft) +
       '"></div><div><label>Mint mode</label><select id="mode">' +
-      opts(["T (public amount)", "C (hidden amount)"], mode === "T" ? 0 : 1) +
+      opts(["T (public)", "C (hidden amount)", "M (hidden asset and amount)"], ["T","C","M"].indexOf(mode)) +
       "</select></div></div><p>The demo registers your ticker on SatoshiNet. Once registered, anyone can mint 1,000 per batch on the deployment network, up to 1,000,000.</p>";
   } else {
     inside =
@@ -644,7 +658,7 @@ function form() {
     else inside += "<p>Mint one batch to this wallet. You can transfer it once it matures.</p>";
   }
   $("action").innerHTML =
-    '<div id="faucet"><h2>Get test funds</h2><p>Each wallet gets 100,000 Bitcoin satoshis, 0.02 ETH and sat for XAP fees on all three networks.</p>' +
+    '<div id="faucet"><h2>Get test funds</h2><p>Each wallet gets 100,000 Bitcoin satoshis, 0.02 ETH, 50,000 native sats for trading and sat for XAP fees on all three networks.</p>' +
     button("claim", "Get funds for A and B", "primary") +
     "</div>" +
     '<div class="tabs">' +
@@ -678,7 +692,7 @@ function form() {
   if ($("draft")) {
     $("draft").oninput = (e) => (draft = e.target.value);
     $("issuance").onchange = (e) => (issuance = +e.target.value);
-    $("mode").onchange = (e) => (mode = +e.target.value ? "C" : "T");
+    $("mode").onchange = (e) => (mode = ["T","C","M"][+e.target.value]);
   }
 }
 
@@ -966,10 +980,11 @@ async function readWallet(begin, rev, task) {
   balances = data;
   displayEpoch = epoch;
   lastView = view;
-  if (displayedAt === view && ["demot", "democ"].includes(selected))
+  if (displayedAt === view && ["demot", "democ", "demom"].includes(selected))
     displayed.set(selected, { asset, balances });
   walletProgress("");
   updateWallet();
+  if(trading)loadMarket();
 }
 function activities(items, view) {
   const rows = new Map(items.map((r) => [r.Tx, r]));
@@ -992,19 +1007,19 @@ function activities(items, view) {
   $("activity").innerHTML = records(list.slice(0, 14));
   activityAt = view;
 }
-async function preview(task) {
+async function preview(task, topup = false) {
   if (!funded()) throw Error("Request funds and wait for both wallets to receive their fees.");
   if (
-    tab !== "deploy" &&
+    !topup && tab !== "deploy" &&
     (!asset || asset.Ticker !== ticker || $("ticker").value !== ticker)
   )
     throw Error("Select an asset and review its terms.");
   if (
-    tab === "send" &&
+    !topup && tab === "send" &&
     (!/^[1-9]\d{0,30}$/.test(amount) || (sender === receiver && src === dst))
   )
     throw Error("Enter a positive whole number and choose a different wallet or network.");
-  if (tab === "deploy" && !/^[a-z0-9]{3,16}$/.test(draft))
+  if (!topup && tab === "deploy" && !/^[a-z0-9]{3,16}$/.test(draft))
     throw Error("Use 3–16 lowercase letters or digits.");
   const host = tab === "deploy" ? nets[issuance ? 2 : 0] : asset.MintChain;
   if (tab === "mint" && host !== nets[0] && host !== nets[2])
@@ -1019,16 +1034,21 @@ async function preview(task) {
     Amount: tab === "deploy" ? "1000" : tab === "mint" ? asset.Batch : amount,
     Supply: tab === "deploy" ? "1000000" : "",
   };
-  const to = tab === "send" ? receiver : sender;
+  if(topup){
+    const gas=balances[sender][0].public.assets.find(a=>a.ticker==="gas");
+    if(!gas)throw Error("No fee balance on Bitcoin.");
+    Object.assign(d,{Action:"send",Source:nets[0],Destination:nets[1],Mode:"T",Ticker:"gas",Amount:"12000",Supply:"",DeployID:gas.deploy_id});
+  }
+  const to = !topup && tab === "send" ? receiver : sender;
   const q = { slot: sender, recipient: to, intent: d };
   status("Checking asset and fees…");
-  if (d.Mode === "C")
+  if (d.Mode !== "T")
     await task.paint("Checking " + actions[d.Action] + " details and fees…");
   let p = await sdk("preview", q);
   if (p.relation) {
-    task.set("Loading C mode proving data…");
+    task.set("Loading proof data…");
     await material(p.relation);
-    await task.paint("Preparing C mode " + actions[d.Action] + " preview…");
+    await task.paint("Preparing " + actions[d.Action] + " preview…");
     status("Preparing transaction…");
     p = await sdk("preview", { ...q, relation: p.relation });
   }
@@ -1060,7 +1080,7 @@ async function preview(task) {
       (v.maxFee ? row("Max ETH fee", v.maxFee) : "") +
       '</div><p class="hint">' +
       (p.feeLimit ? "The fee is based on the signed transaction size. Any difference returns to your wallet. " : "") +
-      (d.Action === "send" && d.Mode === "C"
+      (d.Action === "send" && d.Mode === "M" ? "The asset and amount are hidden. Addresses remain public." : d.Action === "send" && d.Mode === "C"
         ? "The amount is hidden. The asset name and both addresses are public."
         : "The terms or amount will be public.") +
       "</p>" +
@@ -1069,12 +1089,12 @@ async function preview(task) {
 }
 async function sign(task) {
   const p = pending;
-  if (!p) return;
+  if (!p || (p.market && !$("disclose")?.checked)) return;
   pending = null;
   close();
   status("Submitting transaction…");
   await task.paint(
-    p.d.Mode === "C" ? "Generating proof, signing and submitting…" : "Signing and submitting…",
+    p.d.Mode !== "T" ? "Generating proof, signing and submitting…" : "Signing and submitting…",
   );
   const v = await sdk("confirm", { slot: p.slot, version: p.version });
   const id = v.txid?.replace(/^0x/, "");
@@ -1085,7 +1105,7 @@ async function sign(task) {
     id,
     chain: p.d.Source,
     kind: p.d.Action,
-    ticker: p.d.Ticker,
+    ticker: p.d.Mode==="M" && p.d.Action==="send" ? "" : p.d.Ticker,
     mode: p.d.Mode,
   });
   localStorage.setItem(activityKey, JSON.stringify(history.slice(0, 60)));
@@ -1102,6 +1122,10 @@ async function sign(task) {
   );
   receiptWork?.task.end();
   receiptWork = { id, task: work(actions[p.d.Action] + " submitted. Waiting for inclusion…") };
+  if (trading) {
+    marketView = null;
+    marketNote("Submitted. Waiting for confirmed balances and orders…");
+  }
   if (p.d.Action === "deploy") {
     ticker = p.d.Ticker;
     localStorage.setItem(vault + ".ticker", ticker);
@@ -1121,7 +1145,7 @@ function records(rows) {
         '<button class="rec" data-do="tx' +
         esc(txKey(r.Tx, r.Chain, r.Height, r.Block)) +
         '"><span>' +
-        esc(actions[r.Kind]) +
+        esc(actions[r.Kind] || r.Kind) +
         "<small>" +
         esc(short(r.Tx)) +
         "</small></span><span>" +
@@ -1134,7 +1158,7 @@ function records(rows) {
         "</small></span><span>" +
         esc(assetLabel(r)) +
         '<small class="concealed">' +
-        (r.Mode === "C" && r.Kind === "transfer"
+        (r.Mode === "M" && ["transfer","anchor"].includes(r.Kind) ? "Asset & amount hidden" : r.Mode === "C" && r.Kind === "transfer"
           ? "Amount hidden"
           : r.Credits?.length
             ? r.Credits.length + (r.Credits.length === 1 ? " payment" : " payments")
@@ -1234,6 +1258,7 @@ function scaled(value, precision) {
   return x.slice(0, -precision) + (f ? "." + f : "");
 }
 function qty(a) {
+  if (a.Mode==="M" && !a.Value) return "Asset and amount hidden (M)";
   return (a.Mode === "C" ? "Amount hidden" : a.Value) + " " + assetLabel(a);
 }
 function outputCard(b, o, i, input) {
@@ -1734,14 +1759,18 @@ async function find(delta = 0) {
     }
   }
 }
-function switchView(book) {
-  if (exploring === book) return;
+function switchView(book, market=false) {
+  if (busy || pending) return;
+  trading=market;
+  $("market").hidden=!market;
+  $("trade").classList.toggle("active",market);
   exploring = book;
   drawWork();
-  $("desk").classList.toggle("active", !book);
+  $("desk").classList.toggle("active", !book && !market);
   $("book").classList.toggle("active", book);
   $("explorer").hidden = !book;
-  $("lab").hidden = book;
+  $("lab").hidden = book || market;
+  if(market){$("trader").value=String(sender);$("marketTicker").value=ticker;loadMarket();}
   heading();
   if (book) find();
   else listing?.abort();
@@ -1768,7 +1797,7 @@ async function choose(t) {
     // Only the SDK's verified result can enable payment.
     // The sample names are provisioned before the faucet opens. Load
     // their terms with the funded snapshot, with no separate lookup.
-    const sample = funded() && (t === "demot" || t === "democ");
+    const sample = funded() && (t === "demot" || t === "democ" || t === "demom");
     const a =
       cached?.asset ||
       (t === ticker && (asset || quote)) ||
@@ -1776,7 +1805,7 @@ async function choose(t) {
     if (request.signal.aborted) return;
     if (
       (!a && !sample) ||
-      (a && (!a.ID || a.Ticker !== t || !["T", "C"].includes(a.Mode)))
+      (a && (!a.ID || a.Ticker !== t || !["T", "C", "M"].includes(a.Mode)))
     )
       throw Error("Asset not found.");
     tickerDraft = null;
@@ -1809,6 +1838,7 @@ async function choose(t) {
 async function click(op) {
   if (op === "close") return close();
   if (op === "sign") return run(sign);
+  if (op.startsWith("mk-")) return marketClick(op.slice(3));
   if (op.startsWith("tx")) return inspect(detail, op.slice(2));
   if (op.startsWith("block")) return inspect(block, op.slice(5));
   if (op.startsWith("terms")) return inspect(terms, op.slice(5));
@@ -1851,7 +1881,7 @@ async function click(op) {
     return run(preview);
   }
   if (op === "asset") return choose($("ticker").value.trim());
-  if (op === "demot" || op === "democ") return choose(op);
+  if (op === "demot" || op === "democ" || op === "demom") return choose(op);
   if (op.startsWith("addr")) {
     const p = pair[+op.slice(4)];
     return modal(
@@ -1947,6 +1977,7 @@ async function tick() {
       nets = p.chains;
       $("net").innerHTML = opts(["All networks", ...networks], 0);
       if (exploring) find();
+      if(trading)loadMarket();
       render();
     }
     showNetwork(p);
@@ -1972,3 +2003,418 @@ async function tick() {
   }
 }
 tick();
+
+// The market uses the same two wallets, approval ticket and confirmed
+// balances as transfers. Only the SDK selects inputs and payout scripts.
+let poolTab = true,
+  marketSeq = 0,
+  marketView,
+  side = "";
+const marketLabels = {
+  deploy: "Create",
+  buy: "Buy",
+  sell: "Sell",
+  add: "Add liquidity",
+  remove: "Remove liquidity",
+  cancel: "Cancel order",
+  close: "Close market",
+};
+$("trade").onclick = () => switchView(false, true);
+$("marketRefresh").onclick = () => {
+  if (!busy) {
+    resetViews();
+    refresh();
+    loadMarket();
+  }
+};
+for (const id of ["amm", "limit"])
+  $(id).onclick = () => {
+    poolTab = id === "amm";
+    side = "";
+    loadMarket();
+  };
+$("trader").onchange = () => {
+  sender = +$("trader").value;
+  receiver = 1 - sender;
+  render();
+  loadMarket();
+};
+$("marketSelect").onclick = async () => {
+  if (!pair || !funded()) return loadMarket();
+  const selected = $("marketTicker").value.trim().toLowerCase();
+  await choose(selected);
+  if (selected !== ticker) return;
+  $("marketTicker").value = ticker;
+  loadMarket();
+};
+$("marketTicker").onkeydown = (e) => {
+  if (e.key === "Enter") $("marketSelect").click();
+};
+function marketNote(text) {
+  $("marketBody").innerHTML = '<div class="card zero">' + esc(text) + "</div>";
+}
+async function loadMarket() {
+  if (!trading || pending) return;
+  const seq = ++marketSeq,
+    slot = sender,
+    name = ticker;
+  marketView = null;
+  $("amm").classList.toggle("active", poolTab);
+  $("limit").classList.toggle("active", !poolTab);
+  $("trader").disabled = !pair;
+  $("tape").hidden = true;
+  $("marketList").replaceChildren();
+  marketList(seq).catch(() => {
+    if (seq === marketSeq)
+      $("marketList").textContent = "Market list unavailable. Use Refresh to try again.";
+  });
+  if (!pair || !funded()) {
+    $("marketBody").innerHTML =
+      '<div class="card zero"><h2>Trade with your two demo wallets</h2><p>Get test funds, mint an asset and transfer it to SatoshiNet.</p>' +
+      button("mk-wallet", "Open wallets", "primary") +
+      "</div>";
+    return;
+  }
+  if (receiptWork) return marketNote("Waiting for the last transaction to settle…");
+  if (!asset || !balances[slot]?.[1]) return marketNote("Reading wallet balances…");
+  marketNote("Loading market…");
+  const task = work("Reading confirmed orders and balances…");
+  try {
+    const data = await sdk("markets", { slot, ticker: name });
+    if (!trading || seq !== marketSeq || slot !== sender || ticker !== name) return;
+    if (!data.enabled) throw Error("The market is unavailable.");
+    if (!lastView || JSON.parse(lastView).native.height !== data.height)
+      return marketNote("Market changed. Refresh your balances.");
+    const template = poolTab ? "amm.tc" : "limitorder.tc";
+    const rows = (data.rows || []).filter((x) => x.Template === template && !x.Closed);
+    const main = rows.find((x) => !x.Order);
+    marketView = {
+      slot,
+      name,
+      template,
+      main,
+      height: data.height,
+      orders: rows.filter((x) => x.Order && x.Contract === main?.Contract),
+    };
+    renderMarket();
+  } catch (e) {
+    if (seq === marketSeq)
+      marketNote("Market unavailable. Refresh after the next block. " + String(e));
+  } finally {
+    task.end();
+  }
+}
+function orderDepth(orders, personal = true) {
+  const stack = (key, label) => {
+    const rows = orders
+      .filter((o) => o.Side === key)
+      .sort((a, b) => (key === "buy" ? -1 : 1) * (Number(a.Price) - Number(b.Price)));
+    return (
+      '<div class="depth ' +
+      key +
+      '"><h3>' +
+      label +
+      '</h3><div class="row"><small>Price (sat)</small><small>Quantity</small></div>' +
+      (rows
+        .map(
+          (o) =>
+            '<div class="row"><b>' +
+            esc(o.Price) +
+            "</b><span>" +
+            esc(o.Amount) +
+            (o.Mine ? " · Yours" : "") +
+            "</span></div>",
+        )
+        .join("") || "<p>No open orders</p>") +
+      "</div>"
+    );
+  };
+  const depth = '<div class="formgrid">' + stack("buy", "Bids") + stack("sell", "Asks") + "</div>";
+  if (!personal) return depth;
+  return (
+    depth +
+    "<h3>Your open orders</h3>" +
+    (orders
+      .filter((o) => o.Mine)
+      .map(
+        (o) =>
+          '<div class="row"><span>#' +
+          esc(o.Order) +
+          " · " +
+          esc(o.Side) +
+          " " +
+          esc(o.Amount) +
+          " @ " +
+          esc(o.Price) +
+          " sat</span>" +
+          button("mk-cancel-" + o.Order, "Cancel", "outline") +
+          "</div>",
+      )
+      .join("") || "<p>No orders from this wallet.</p>")
+  );
+}
+function fieldsFor(a) {
+  const fields = [];
+  if (a === "remove") fields.push(["Amount", "LP shares"]);
+  if (["sell", "add"].includes(a) || (!poolTab && a === "buy") || (poolTab && a === "deploy"))
+    fields.push(["Amount", ticker + " quantity"]);
+  if (poolTab && ["deploy", "add", "buy"].includes(a)) fields.push(["Sats", "Native sats"]);
+  if (["buy", "sell"].includes(a))
+    fields.push(
+      poolTab
+        ? ["Minimum", a === "buy" ? "Minimum " + ticker + " received" : "Minimum sats received"]
+        : ["Price", "Limit price in sat"],
+    );
+  return fields;
+}
+function renderMarket() {
+  const { slot, name, main: m, height, orders } = marketView;
+  const kind = poolTab ? "AMM pool" : "limit order book";
+  const options = [];
+  if (!m) options.push("deploy");
+  else {
+    if (!poolTab || m.Ready) options.push("buy", "sell");
+    if (poolTab) {
+      options.push("add");
+      if (m.Owned && m.Owned !== "0") options.push("remove");
+    }
+    if (m.Creator) options.push("close");
+  }
+  if (!options.includes(side)) side = options[0];
+  const hold = holding(slot, 1),
+    unit = asset.Mode,
+    value = hold[unit === "T" ? 0 : 1];
+  const metrics = m
+    ? poolTab
+      ? "<h3>Liquidity</h3>" +
+        row("Token reserve", (m.Reserve || "0") + " " + name) +
+        row("Native reserve", (m.Sats || "0") + " sat") +
+        row("Total LP shares", m.Shares || "0") +
+        row("Your LP shares", m.Owned || "0") +
+        (m.Ready ? "" : "<p>Add the first liquidity to start trading.</p>")
+      : orderDepth(orders)
+    : "<p>No active " + kind + " for this asset. Create one with either wallet.</p>";
+  const edits = fieldsFor(side)
+    .map(
+      ([key, label]) =>
+        "<label>" +
+        esc(label) +
+        '<input id="mk' +
+        key +
+        '" inputmode="decimal" autocomplete="off" placeholder="0" maxlength="40"></label>',
+    )
+    .join("");
+  const feeHelp =
+    BigInt(hold[2] || 0) < (side === "deploy" ? 5100n : 250n)
+      ? '<div class="feeHelp">Low fee balance. ' +
+        button("mk-topup", "Transfer 12,000 sat from BTC", "outline") +
+        "</div>"
+      : "";
+  const notes = {
+    deploy: poolTab
+      ? "Set the initial ratio. Deposit funds after creation."
+      : "Create a shared order book for this asset.",
+    add: "Both assets go into the pool. Keep the current reserve ratio.",
+    remove: "Receive both assets for the LP shares you return.",
+    buy: poolTab
+      ? "Set the minimum tokens you will accept."
+      : "Any unfilled quantity stays on the book.",
+    sell: poolTab
+      ? "Set the minimum native sats you will accept."
+      : "Unfilled tokens stay in escrow until filled or cancelled.",
+    close: "Close this market for everyone and return the remaining funds.",
+  };
+  $("marketBody").innerHTML =
+    '<div class="grid"><div class="left"><article class="card"><div class="bar"><h2>' +
+    esc(name) +
+    ' / sat</h2><span class="pill">SatoshiNet #' +
+    esc(height) +
+    "</span></div>" +
+    (m ? '<p title="' + esc(m.Contract) + '">Contract ' + esc(short(m.Contract)) + "</p>" : "") +
+    metrics +
+    "</article>" +
+    '<article class="card"><h2>Wallet ' +
+    names[slot] +
+    "</h2>" +
+    row(assetLabel(asset), value) +
+    row("Trading funds", balances[slot][1].sats + " native sat") +
+    row("Fee balance", hold[2] + " sat") +
+    feeHelp +
+    "<p>Mint on " +
+    esc(nameOf(asset.MintChain)) +
+    " and transfer to SatoshiNet to sell or add liquidity.</p>" +
+    button("mk-wallet", "Open wallets", "outline") +
+    "</article></div>" +
+    '<article class="card marketForm"><div class="tabs">' +
+    options
+      .map((a) => button("mk-act-" + a, marketLabels[a], a === side ? "selected" : ""))
+      .join("") +
+    "</div><p>" +
+    notes[side] +
+    "</p>" +
+    edits +
+    '<p class="hint">Market orders, prices, quantities and addresses are public, including C and M trades.</p>' +
+    button("mk-review", "Preview " + marketLabels[side].toLowerCase(), "primary") +
+    "</article></div>";
+}
+async function marketClick(key) {
+  if (busy || pending) return;
+  if (key === "wallet") return switchView(false);
+  if (key.startsWith("pick-")) {
+    $("marketTicker").value = key.slice(5);
+    $("marketSelect").click();
+    return;
+  }
+  const m = marketView;
+  if (!m || m.name !== ticker || m.slot !== sender || !trading || receiptWork) return;
+  if ($("marketTicker").value.trim().toLowerCase() !== ticker)
+    throw Error("Select the new ticker before trading.");
+  if (key === "topup") return run((task) => preview(task, true));
+  if (key.startsWith("act-")) {
+    side = key.slice(4);
+    renderMarket();
+    return;
+  }
+  const cancel = key.startsWith("cancel-")
+    ? m.orders.find((o) => o.Mine && o.Order === key.slice(7))
+    : null;
+  if (key !== "review" && !cancel) return;
+  const a = cancel ? "cancel" : side,
+    fields = fieldsFor(a);
+  const order = {
+    Action: a,
+    Ticker: ticker,
+    Template: m.template,
+    Contract: m.main?.Contract || "",
+    Order: cancel?.Order || "",
+    Mode: cancel?.Mode || (["deploy", "close"].includes(a) ? "T" : asset.Mode),
+  };
+  for (const [key, label] of fields) {
+    const val = $("mk" + key).value.trim();
+    if (
+      !/^(0|[1-9]\d*)(\.\d+)?$/.test(val) ||
+      !/[1-9]/.test(val) ||
+      (key === "Sats" && val.includes("."))
+    )
+      throw Error("Check " + label + ".");
+    order[key] = val;
+  }
+  await run(async (task) => {
+    status("Checking the market and wallet…");
+    const q = await sdk("quote", { slot: m.slot, order });
+    const v = q.view;
+    if (q.download) {
+      task.set("Loading market proof data…");
+      await material(v.Relation);
+    }
+    if (m !== marketView || m.slot !== sender || !trading) {
+      await sdk("cancel");
+      throw Error("Market changed. Preview again.");
+    }
+    pending = {
+      slot: m.slot,
+      version: q.version,
+      market: true,
+      d: { Action: "market", Ticker: v.Ticker, Mode: v.Mode, Source: nets[1] },
+    };
+    status();
+    modal(
+      "Confirm " + marketLabels[a].toLowerCase(),
+      '<div class="details">' +
+        row("Wallet", walletLabel(m.slot, nets[1])) +
+        row(poolTab ? "AMM" : "Limit Order", v.Ticker + " / sat") +
+        row("Contract", v.ContractID) +
+        (["deploy", "close"].includes(a) ? "" : row("Holding mode", v.Mode)) +
+        fields.map(([key, label]) => row(label, v[key])).join("") +
+        (cancel
+          ? row("Order #" + v.Order, v.Side + " " + v.Remaining + " @ " + v.UnitPrice + " sat")
+          : "") +
+        (v.FundingSats !== "0" ? row("Native funding", v.FundingSats + " sat") : "") +
+        (v.ServiceSats !== "0" ? row("Service fee included", v.ServiceSats + " sat") : "") +
+        row("Network fee", v.NetworkGas + " sat") +
+        row("Execution fee", v.ExecutionGas + " sat") +
+        row("Settlement reserve", v.ResultGas + " sat") +
+        '</div><label class="risk"><input type="checkbox" id="disclose"> I understand the trading addresses, asset, price and quantity are public.</label>' +
+        button("sign", "Sign and submit", "primary"),
+    );
+    const confirm = $("modal").querySelector('[data-do="sign"]');
+    confirm.disabled = true;
+    $("disclose").onchange = (e) => (confirm.disabled = !e.target.checked);
+  }, "Reviewing market order…");
+}
+async function marketList(seq) {
+  const kind = poolTab ? "amm.tc" : "limitorder.tc";
+  let rows = [],
+    pin = "",
+    branch;
+  for (;;) {
+    const page = await json(
+      "/demo/explore?markets=1" + (pin ? "&view=" + pin + "&offset=" + rows.length : ""),
+    );
+    if (seq !== marketSeq || !trading) return;
+    if (page.Instance !== saved || (pin && pin !== page.View)) throw Error("Network changed");
+    pin = page.View;
+    branch = page.Branch;
+    rows.push(...page.Markets);
+    if (rows.length >= page.Total) break;
+    if (!page.Markets.length) throw Error("Empty market page");
+  }
+  const active = rows.filter((r) => r.Template === kind && !r.Closed);
+  $("marketList").innerHTML = active
+    .map((r) =>
+      button(
+        "mk-pick-" + r.Ticker,
+        esc(r.Ticker) + " / sat" + (r.Last ? " · " + esc(r.Last) : ""),
+        "chip",
+      ),
+    )
+    .join(" ");
+  const item = active.find((r) => r.Ticker === $("marketTicker").value.trim());
+  if (!item) {
+    if (!active.length) $("marketList").textContent = "No active markets yet.";
+    else if (!pair || !funded()) marketNote("Select a market above to see its details.");
+    return;
+  }
+  const detail = await json(
+    "/demo/explore?markets=1&contract=" + encodeURIComponent(item.Contract),
+  );
+  if (seq !== marketSeq || !trading || detail.Branch !== branch || detail.Instance !== saved)
+    return;
+  const title = esc(item.Ticker) + " / sat";
+  if (!pair || !funded()) {
+    $("marketBody").innerHTML =
+      '<div class="card"><h2>' +
+      title +
+      "</h2>" +
+      (poolTab
+        ? row("Token reserve", (item.Reserve || "0") + " " + item.Ticker) +
+          row("Native reserve", (item.Sats || "0") + " sat")
+        : orderDepth(
+            [
+              ...(detail.Bids || []).map((x) => ({ ...x, Side: "buy" })),
+              ...(detail.Asks || []).map((x) => ({ ...x, Side: "sell" })),
+            ],
+            false,
+          )) +
+      button("mk-wallet", "Open wallets to trade", "primary") +
+      "</div>";
+  }
+  $("tape").hidden = false;
+  $("tape").innerHTML =
+    "<h2>Recent trades · " +
+    title +
+    "</h2>" +
+    (detail.Trades.length
+      ? '<div class="tradeRow"><b>Block</b><b>Price (sat)</b><b>Quantity</b><b>Total (sat)</b></div>' +
+        detail.Trades.slice(0, 10)
+          .map(
+            (t) =>
+              '<div class="tradeRow">' +
+              [t.Height, t.Price, t.Amount, t.Sats]
+                .map((x) => "<span>" + esc(x) + "</span>")
+                .join("") +
+              "</div>",
+          )
+          .join("")
+      : "<p>No trades yet.</p>");
+}

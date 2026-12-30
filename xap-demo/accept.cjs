@@ -6,13 +6,12 @@ const { randomBytes } = require("node:crypto");
 const assert = require("node:assert/strict");
 const host = "http://127.0.0.1:18480";
 const balanceTimeout = 240000;
-async function accept() {
-  const [only] = process.argv.slice(2);
+async function accept(only) {
   if (
     process.argv.length > 3 ||
-    (only !== undefined && !["--c", "--t"].includes(only))
+    (only !== undefined && !["--c", "--t", "--m", "--market-t", "--market-c"].includes(only))
   )
-    throw Error("usage: node accept.cjs [--c | --t]");
+    throw Error("usage: node accept.cjs [--c | --t | --m | --market-t | --market-c]");
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   const p = await browser.newPage();
   p.setDefaultTimeout(90000);
@@ -67,7 +66,7 @@ async function accept() {
         )
           return false;
         if (want.funded)
-          return $("#water").innerText.split("Settled").length === 11;
+          return $("#water").innerText.split("Settled").length === 13;
         if (want.balance) {
           const [i, j, t, c] = want.balance;
           const cells = document
@@ -155,7 +154,7 @@ async function accept() {
       }).innerText();
       const match = /Network fee( limit)?\s*(\d+) sat \((\d+) sat\/vB\)/.exec(line);
       assert(match, line);
-      const limit = btc.mode === "C" && btc.action === "mint";
+      const limit = btc.mode === "M" || btc.mode === "C" && btc.action === "mint";
       assert.equal(Boolean(match[1]), limit);
       assert.equal(Number(match[3]), 1);
       btcQuote = { ...btc, limit, sats: Number(match[2]) };
@@ -218,6 +217,160 @@ async function accept() {
     assert(res.ok());
     return (await res.json()).rows;
   }
+  async function marketFlow(mode) {
+    const col = mode === "T" ? 0 : 1;
+    const amountAt = (i, j, n) => balance(i, j, col ? 0 : n, col ? n : 0);
+    const snapshot = () => p.evaluate(k => balances.map((r,i) => [r[1].sats, holding(i,1)[k]]), col);
+    if (mode === "M") {
+      await tab("mint");
+      await button("demom").click();
+      await ready({ ticker: "demom", mode }, balanceTimeout);
+    }
+    // A fresh ticker makes this flow repeatable on an existing chain.
+    await tab("deploy");
+    await p.selectOption("#issuance", "0");
+    await p.selectOption("#mode", String(["T","C","M"].indexOf(mode)));
+    await p.fill("#draft", code);
+    await pay("Deploy");
+    await ready({ ticker: code, mode }, balanceTimeout);
+    await tab("mint");
+    await pay("Mint");
+    await amountAt(0, 0, 1000);
+    await send(0, 0, 0, 600);
+    await amountAt(1, 0, 600);
+    const native = mode === "M" ? 500 : 440;
+    await send(1, 0, 1, native);
+    await amountAt(0, 1, native);
+    if (mode === "M") {
+      await send(0, 1, 2, 60);
+      await balance(1, 2, 0, 60);
+      const rows = (await inspect("")).filter((r) => r.Kind === "transfer" && r.Mode === "M");
+      assert(rows.length >= 3 && rows.every((r) => !("Ticker" in r) && !("Value" in r)));
+      await p.reload();
+      await unlock();
+      await ready({ ticker: code, mode: "M" }, balanceTimeout);
+      await balance(0, 1, 0, 440);
+      await balance(1, 2, 0, 60);
+      stage("M mint, local payment, BTC to SatoshiNet to ETH, privacy and recovery");
+    } else {
+      await sender(0);
+    }
+    await p.click("#trade");
+    const waitMarket = () => ready({ selector: '#marketBody [data-do="mk-review"]' }, balanceTimeout);
+    const trader = async (i) => {
+      await p.selectOption("#trader", String(i));
+      await waitMarket();
+    };
+    const settled = async (before) => {
+      await p.waitForFunction(
+        (n) => {
+          const warn = document.querySelector("#message.warn");
+          if (warn) throw Error(warn.textContent);
+          return (
+            !busy &&
+            !reading &&
+            !pending &&
+            !receiptWork &&
+            history[0]?.id !== n &&
+            marketView &&
+            heads &&
+            marketView.height >= heads[1] &&
+            lastView
+          );
+        },
+        before,
+        { timeout: balanceTimeout },
+      );
+      await waitMarket();
+    };
+    const execute = async (op, values = {}) => {
+      stage("review " + op);
+      const before = await p.evaluate(() => history[0]?.id);
+      const count = broadcasts;
+      if (op === "cancel") await p.locator('[data-do^="mk-cancel-"]').first().click();
+      else {
+        await button("mk-act-" + op).click();
+        for (const [key, v] of Object.entries(values)) await p.fill("#mk" + key, v);
+        await button("mk-review").click();
+      }
+      await ready({ selector: "dialog[open] #disclose" }, balanceTimeout);
+      assert(await button("sign").isDisabled());
+      await p.check("#disclose");
+      await button("sign").click();
+      await settled(before);
+      assert.equal(broadcasts, count + 1);
+      stage("settled " + op);
+    };
+    await trader(0);
+    assert.deepEqual(await p.evaluate(() => balances.map((r) => r[1].sats)), [50000, 50000]);
+    const before = await p.evaluate(() => history[0]?.id);
+    await button("mk-topup").click();
+    await ready({ selector: 'dialog[open] [data-do="sign"]' });
+    await button("sign").click();
+    await settled(before);
+    await p.click("#limit");
+    await waitMarket();
+    // Dismissing a reviewed market action must discard the signing ticket.
+    const count = broadcasts;
+    await button("mk-review").click();
+    await ready({ selector: "dialog[open] #disclose" }, balanceTimeout);
+    await button("close").click();
+    assert.equal(await p.evaluate(() => pending), null);
+    assert.equal(broadcasts, count);
+    await execute("deploy");
+    await execute("sell", { Amount: "100", Price: "100" });
+    await trader(1);
+    await execute("buy", { Amount: "10", Price: "100" });
+    await amountAt(1, 1, 10);
+    await trader(0);
+    assert.equal(await p.evaluate(() => marketView.orders.find((x) => x.Mine).Amount), "90");
+    await execute("cancel");
+    await amountAt(0, 1, 430);
+    assert.equal(await p.evaluate(() => marketView.orders.length), 0);
+    await p.click("#amm");
+    await waitMarket();
+    await execute("deploy", { Amount: "250", Sats: "25000" });
+    await execute("add", { Amount: "250", Sats: "25000" });
+    assert.equal(await p.evaluate(() => marketView.main.Reserve), "250");
+    await trader(1);
+    await execute("buy", { Sats: "2000", Minimum: "1" });
+    const after = BigInt((await snapshot())[1][1]);
+    assert(after > 10n);
+    await execute("sell", { Amount: "1", Minimum: "1" });
+    await trader(0);
+    const shares = await p.evaluate(() => marketView.main.Owned);
+    assert(BigInt(shares.split(".")[0]) > 0n);
+    await execute("remove", { Amount: shares });
+    assert(!Number(await p.evaluate(() => marketView.main.Owned)));
+    if (mode !== "M") {
+      stage("PASS " + mode + " order book and AMM");
+      return;
+    }
+    const restored = await snapshot();
+    await p.reload();
+    await unlock();
+    await ready({ ticker: code, mode }, balanceTimeout);
+    assert.deepEqual(await snapshot(), restored);
+    const visitor = await browser.newPage();
+    try {
+      await visitor.goto(host);
+      await visitor.locator("#trade").click();
+      const pick = visitor.locator('[data-do="mk-pick-' + code + '"]');
+      await pick.click();
+      await visitor.locator("#tape .tradeRow").nth(2).waitFor();
+      assert.match(await visitor.locator("#marketBody").innerText(), /Token reserve/);
+      await visitor.locator("#limit").click();
+      await pick.click();
+      await visitor.locator("#tape .tradeRow").nth(1).waitFor();
+      assert.match(await visitor.locator("#marketBody").innerText(), /Asks/);
+      assert.equal(await visitor.locator('[data-do="mk-review"]').count(), 0);
+      stage("unlocked signing not required to see public markets");
+    } finally {
+      await visitor.close();
+    }
+    await issueETH("M", 0);
+    stage("PASS M wallets, order book and AMM");
+  }
   async function publicTransfers() {
     await tab("deploy");
     await p.fill("#draft", code);
@@ -264,7 +417,7 @@ async function accept() {
     await tab("deploy");
     await sender(who);
     await p.selectOption("#issuance", "1");
-    await p.selectOption("#mode", mode === "T" ? "0" : "1");
+    await p.selectOption("#mode", String(["T","C","M"].indexOf(mode)));
     await p.fill("#draft", ethName);
     await pay("Deploy");
     const count = broadcasts;
@@ -275,7 +428,7 @@ async function accept() {
     await tab("mint");
     await sender(who);
     await pay("Mint");
-    await balance(who, 2, mode === "T" ? 1000 : 0, mode === "C" ? 1000 : 0);
+    await balance(who, 2, mode === "T" ? 1000 : 0, mode !== "T" ? 1000 : 0);
     const history = await inspect(ethName);
     const single = (kind) => {
       const rows = history.filter((r) => r.Kind === kind);
@@ -299,6 +452,10 @@ async function accept() {
     stage("wallets created");
     await claim();
     stage("funded");
+    if (only === "--m" || only?.startsWith("--market-")) {
+      await marketFlow(only.slice(-1).toUpperCase());
+      return;
+    }
     if (only !== "--c") await publicTransfers();
     if (only === "--t") {
       stage("PASS T transfers");
@@ -353,6 +510,7 @@ async function accept() {
       "state",
       await p
         .evaluate(() => ({
+          market: document.getElementById("marketBody")?.innerText.slice(0,600),
           health: document.getElementById("health")?.innerText,
           tab: document.querySelector("#action .selected")?.dataset.do,
           busy: document.getElementById("action")?.inert,
@@ -382,7 +540,12 @@ async function accept() {
     await browser.close();
   }
 }
-accept().catch((e) => {
+async function main() {
+  const [only] = process.argv.slice(2);
+  await accept(only);
+  if (!only) await accept("--m");
+}
+main().catch((e) => {
   console.error(e.message);
   process.exitCode = 1;
 });
